@@ -158,19 +158,38 @@ export class Http {
                     status: response.status,
                     url: current,
                     headers: response.headers,
-                    text: await readCapped(response),
+                    text: await this.read(response, method, current),
                 };
             }
             await response.body?.cancel();
             if (hop >= MAX_REDIRECTS) {
                 throw new CookidooError('request', `${where(method, url)}: too many redirects`);
             }
-            current = new URL(location, current).toString();
+            const next = new URL(location, current);
+            if (next.origin !== new URL(current).origin) {
+                for (const name of Object.keys(headers)) {
+                    if (name.toLowerCase() === 'authorization') {
+                        delete headers[name];
+                    }
+                }
+            }
+            current = next.toString();
             if (response.status !== 307 && response.status !== 308) {
                 method = 'GET';
                 body = undefined;
                 delete headers['content-type'];
             }
+        }
+    }
+
+    private async read(response: Response, method: string, url: string): Promise<string> {
+        try {
+            return await readCapped(response);
+        } catch (error) {
+            if (error instanceof CookidooError) {
+                throw error;
+            }
+            throw new CookidooError('request', `${where(method, url)} failed: ${errorText(error)}`);
         }
     }
 

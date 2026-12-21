@@ -91,4 +91,37 @@ describe('http', () => {
         }).request('https://a.example/');
         expect(signal).to.be.instanceOf(AbortSignal);
     });
+
+    it('turns a body read failure into a request error without the query string', async () => {
+        const broken = new ReadableStream({
+            pull(controller) {
+                controller.error(new Error('socket reset'));
+            },
+        });
+        const http = new Http(() => Promise.resolve({ status: 200, headers: new Headers(), body: broken } as Response));
+        const error = await http.request('https://a.example/path?code=SECRET').catch((e: unknown) => e);
+        expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'request');
+        expect((error as Error).message)
+            .to.contain('a.example/path')
+            .and.not.contain('SECRET');
+    });
+
+    it('drops Authorization on a redirect to another origin only', async () => {
+        const f = fakeFetch(req => {
+            if (req.url === 'https://a.example/start') {
+                return { status: 302, headers: { location: 'https://b.example/x' } };
+            }
+            if (req.url === 'https://b.example/x') {
+                return { status: 302, headers: { location: '/y' } };
+            }
+            return {};
+        });
+        await new Http(f.fetch).request('https://a.example/start', {
+            headers: { Authorization: 'Bearer T' },
+            follow: true,
+        });
+        expect(f.requests[0].headers.authorization).to.equal('Bearer T');
+        expect(f.requests[1].headers.authorization).to.equal(undefined);
+        expect(f.requests[2].headers.authorization).to.equal(undefined);
+    });
 });
