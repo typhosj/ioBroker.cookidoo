@@ -1,0 +1,70 @@
+{
+  "name": "iobroker.cookidoo",
+  "version": "0.0.1",
+  "description": "Connects a Vorwerk Cookidoo account: shopping list, week plan, own recipes, collections and the live cooking state of a Thermomix TM7",
+  "author": {
+    "name": "typhosj",
+    "email": "typhosj@gmx.de"
+  },
+  "contributors": [],
+  "homepage": "https://github.com/typhosj/ioBroker.cookidoo",
+  "license": "MIT",
+  "keywords": ["ioBroker", "cookidoo", "thermomix", "tm7", "shopping list", "kitchen"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/typhosj/ioBroker.cookidoo.git"
+  },
+  "engines": {
+    "node": ">= 22"
+  },
+  "dependencies": {
+    "@eneris/push-receiver": "^4.4.0",
+    "@iobroker/adapter-core": "^3.4.3"
+  },
+  "devDependencies": {
+    "@alcalzone/release-script": "^5.2.1",
+    "@alcalzone/release-script-plugin-iobroker": "^5.2.0",
+    "@alcalzone/release-script-plugin-license": "^5.2.2",
+    "@alcalzone/release-script-plugin-manual-review": "^5.2.0",
+    "@iobroker/adapter-dev": "^1.5.0",
+    "@iobroker/eslint-config": "^2.3.4",
+    "@iobroker/testing": "^6.3.4",
+    "@tsconfig/node22": "^22.0.7",
+    "@types/iobroker": "npm:@iobroker/types@^7.2.5",
+    "@types/node": "^22.20.5",
+    "rimraf": "^6.1.4",
+    "source-map-support": "^0.5.21",
+    "ts-node": "^10.9.2",
+    "typescript": "~6.0.3"
+  },
+  "main": "build/main.js",
+  "files": [
+    "admin{,/!(src)/**}/!(tsconfig|tsconfig.*|.eslintrc).{json,json5}",
+    "admin{,/!(src)/**}/*.{html,css,png,svg,jpg,js}",
+    "build/",
+    "io-package.json",
+    "LICENSE"
+  ],
+  "scripts": {
+    "prebuild": "rimraf build",
+    "build": "build-adapter ts",
+    "watch": "build-adapter ts --watch",
+    "prebuild:ts": "rimraf build",
+    "build:ts": "build-adapter ts",
+    "watch:ts": "build-adapter ts --watch",
+    "test:ts": "mocha --config test/mocharc.custom.json src/**/*.test.ts",
+    "test:package": "mocha test/package --exit",
+    "test:integration": "mocha test/integration --exit",
+    "test": "npm run test:ts && npm run test:package",
+    "check": "tsc --noEmit",
+    "lint": "eslint -c eslint.config.mjs .",
+    "locales": "node tools/locales.js",
+    "translate": "translate-adapter",
+    "release": "release-script --noPush",
+    "pr:objects": "npm run build && npm run test:integration && npx --yes --package @iobroker/repochecker -- node tools/checkObjectStructure.js"
+  },
+  "bugs": {
+    "url": "https://github.com/typhosj/ioBroker.cookidoo/issues"
+  },
+  "readmeFilename": "README.md"
+}

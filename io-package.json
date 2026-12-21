@@ -1,0 +1,119 @@
+{
+    "common": {
+        "name": "cookidoo",
+        "version": "0.0.1",
+        "news": {
+            "0.0.1": {
+                "en": "initial release",
+                "de": "Erstveröffentlichung",
+                "ru": "Начальная версия",
+                "pt": "lançamento inicial",
+                "nl": "Eerste uitgave",
+                "fr": "Première version",
+                "it": "Versione iniziale",
+                "es": "Versión inicial",
+                "pl": "Pierwsze wydanie",
+                "uk": "Початкова версія",
+                "zh-cn": "首次出版"
+            }
+        },
+        "titleLang": {
+            "en": "Cookidoo",
+            "de": "Cookidoo",
+            "ru": "Cookidoo",
+            "pt": "Cookidoo",
+            "nl": "Cookidoo",
+            "fr": "Cookidoo",
+            "it": "Cookidoo",
+            "es": "Cookidoo",
+            "pl": "Cookidoo",
+            "uk": "Cookidoo",
+            "zh-cn": "Cookidoo"
+        },
+        "desc": {
+            "en": "Connects a Vorwerk Cookidoo account: shopping list, week plan, own recipes, collections and the live cooking state of a Thermomix TM7",
+            "de": "Bindet ein Vorwerk-Cookidoo-Konto ein: Einkaufsliste, Wochenplan, eigene Rezepte, Kollektionen und den Live-Kochstatus eines Thermomix TM7",
+            "ru": "Подключает аккаунт Vorwerk Cookidoo: список покупок, план на неделю, свои рецепты, коллекции и текущий статус приготовления Thermomix TM7",
+            "pt": "Liga uma conta Vorwerk Cookidoo: lista de compras, plano semanal, receitas próprias, coleções e o estado de cozedura em tempo real de uma Thermomix TM7",
+            "nl": "Koppelt een Vorwerk Cookidoo-account: boodschappenlijst, weekplanning, eigen recepten, collecties en de actuele kookstatus van een Thermomix TM7",
+            "fr": "Connecte un compte Vorwerk Cookidoo : liste de courses, planning de la semaine, recettes personnelles, collections et l'état de cuisson en direct d'un Thermomix TM7",
+            "it": "Collega un account Vorwerk Cookidoo: lista della spesa, piano settimanale, ricette proprie, raccolte e lo stato di cottura in tempo reale di un Bimby/Thermomix TM7",
+            "es": "Conecta una cuenta de Vorwerk Cookidoo: lista de la compra, plan semanal, recetas propias, colecciones y el estado de cocción en directo de una Thermomix TM7",
+            "pl": "Łączy konto Vorwerk Cookidoo: listę zakupów, plan tygodnia, własne przepisy, kolekcje i bieżący stan gotowania Thermomixa TM7",
+            "uk": "Підключає обліковий запис Vorwerk Cookidoo: список покупок, план на тиждень, власні рецепти, колекції та поточний стан приготування Thermomix TM7",
+            "zh-cn": "连接 Vorwerk Cookidoo 账户：购物清单、每周计划、自建食谱、合集以及美善品 TM7 的实时烹饪状态"
+        },
+        "authors": ["typhosj <typhosj@gmx.de>"],
+        "keywords": ["cookidoo", "thermomix", "tm7", "shopping list", "recipes"],
+        "licenseInformation": {
+            "type": "free",
+            "license": "MIT"
+        },
+        "platform": "Javascript/Node.js",
+        "icon": "cookidoo.png",
+        "enabled": true,
+        "extIcon": "https://raw.githubusercontent.com/typhosj/ioBroker.cookidoo/main/admin/cookidoo.png",
+        "readme": "https://github.com/typhosj/ioBroker.cookidoo/blob/main/README.md",
+        "loglevel": "info",
+        "tier": 3,
+        "mode": "daemon",
+        "type": "household",
+        "compact": true,
+        "nogit": true,
+        "connectionType": "cloud",
+        "dataSource": "push",
+        "messagebox": true,
+        "stopTimeout": 4000,
+        "adminUI": {
+            "config": "json"
+        },
+        "dependencies": [
+            {
+                "js-controller": ">=6.0.11"
+            }
+        ],
+        "globalDependencies": [
+            {
+                "admin": ">=7.6.20"
+            }
+        ]
+    },
+    "encryptedNative": ["password"],
+    "protectedNative": ["password"],
+    "native": {
+        "email": "",
+        "password": "",
+        "locale": "de/de-DE",
+        "live": true,
+        "shoppingList": true,
+        "calendar": true,
+        "recipes": true,
+        "collections": true,
+        "pollMinutes": 10,
+        "weeksAhead": 1
+    },
+    "objects": [],
+    "instanceObjects": [
+        {
+            "_id": "info",
+            "type": "channel",
+            "common": {
+                "name": "Information"
+            },
+            "native": {}
+        },
+        {
+            "_id": "info.connection",
+            "type": "state",
+            "common": {
+                "role": "indicator.connected",
+                "name": "Connected to Cookidoo",
+                "type": "boolean",
+                "read": true,
+                "write": false,
+                "def": false
+            },
+            "native": {}
+        }
+    ]
+}
