@@ -1,0 +1,94 @@
+import { expect } from 'chai';
+import { fakeFetch, response } from '../../test/fakes';
+import { CookieJar, Http, readCapped } from './http';
+import { CookidooError } from './util';
+
+describe('http', () => {
+    it('keeps cookies per host and sends them back', () => {
+        const jar = new CookieJar();
+        jar.store('https://a.example/x', ['sid=1; Path=/; HttpOnly', 'other=2']);
+        jar.store('https://b.example/', ['b=3']);
+        expect(jar.header('https://a.example/y')).to.equal('sid=1; other=2');
+        jar.store('https://a.example/', ['sid=; Max-Age=0']);
+        expect(jar.header('https://a.example/')).to.equal('other=2');
+        expect(jar.header('https://c.example/')).to.equal(undefined);
+        jar.clear();
+        expect(jar.header('https://b.example/')).to.equal(undefined);
+    });
+
+    it('follows redirects by hand, keeps the cookies of every hop, turns POST into GET on 302', async () => {
+        const f = fakeFetch(req => {
+            if (req.url === 'https://a.example/start') {
+                return { status: 302, headers: { location: '/next', 'set-cookie': 's=1' } };
+            }
+            if (req.url === 'https://a.example/next') {
+                return { body: `cookie=${req.headers.cookie ?? ''} method=${req.method} body=${req.body}` };
+            }
+            return undefined;
+        });
+        const r = await new Http(f.fetch).request('https://a.example/start', {
+            method: 'POST',
+            body: 'x=1',
+            follow: true,
+        });
+        expect(r.status).to.equal(200);
+        expect(r.url).to.equal('https://a.example/next');
+        expect(r.text).to.equal('cookie=s=1 method=GET body=');
+    });
+
+    it('keeps method and body on 307', async () => {
+        const f = fakeFetch(req =>
+            req.url.endsWith('/a')
+                ? { status: 307, headers: { location: '/b' } }
+                : { body: `${req.method} ${req.body}` },
+        );
+        const r = await new Http(f.fetch).request('https://a.example/a', {
+            method: 'POST',
+            json: { k: 1 },
+            follow: true,
+        });
+        expect(r.text).to.equal('POST {"k":1}');
+        expect(f.requests[1].headers['content-type']).to.equal('application/json');
+    });
+
+    it('returns the redirect itself without follow', async () => {
+        const f = fakeFetch(() => ({ status: 302, headers: { location: 'app://x?code=1' } }));
+        const r = await new Http(f.fetch).request('https://a.example/');
+        expect(r.status).to.equal(302);
+        expect(r.headers.get('location')).to.equal('app://x?code=1');
+    });
+
+    it('stops after ten redirects', async () => {
+        const f = fakeFetch(() => ({ status: 302, headers: { location: '/loop' } }));
+        const error = await new Http(f.fetch)
+            .request('https://a.example/loop', { follow: true })
+            .catch((e: unknown) => e);
+        expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'request');
+        expect(f.requests).to.have.length(11);
+    });
+
+    it('turns a network error into a request error without the query string', async () => {
+        const http = new Http(() => Promise.reject(new Error('socket hang up')));
+        const error = await http.request('https://a.example/path?code=SECRET').catch((e: unknown) => e);
+        expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'request');
+        expect((error as Error).message)
+            .to.contain('a.example/path')
+            .and.not.contain('SECRET');
+    });
+
+    it('caps the response size', async () => {
+        const big = response({ body: 'x'.repeat(2000) });
+        const error = await readCapped(big, 1000).catch((e: unknown) => e);
+        expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'parse');
+        expect(await readCapped(response({ body: 'small' }), 1000)).to.equal('small');
+    });
+
+    it('passes a timeout signal to fetch', async () => {
+        let signal: AbortSignal | null | undefined;
+        await new Http((_url, init) => {
+            signal = init.signal;
+            return Promise.resolve(response({}));
+        }).request('https://a.example/');
+        expect(signal).to.be.instanceOf(AbortSignal);
+    });
+});
