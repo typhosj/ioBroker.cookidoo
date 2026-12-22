@@ -10,12 +10,11 @@ Connects a [Vorwerk Cookidoo](https://cookidoo.de) account to ioBroker: shopping
 
 ## Disclaimer
 
-**This adapter is an unofficial, private project. It is not affiliated with, endorsed, sponsored or supported by Vorwerk.**
+**This is an independent, unofficial open-source project. It is not affiliated with, endorsed, sponsored or supported by Vorwerk.**
 
 - Vorwerk, Thermomix, Cookidoo and TM7 are trademarks of their respective owners. They are used here only to name the service and the appliances the adapter works with.
-- The adapter uses the undocumented interface of the Cookidoo app. Vorwerk can change or close it at any time without notice; the adapter then keeps the last values and reports the error. To Cookidoo it presents itself as the Cookidoo Android app, like the Home Assistant integrations do.
-- Using an unofficial client may not be covered by the Cookidoo terms of use. You use the adapter at your own risk.
-- The live cooking state is for information only. Do not rely on it for safety; the Thermomix still needs your supervision as described in its manual.
+- There is no official public interface. The adapter uses the undocumented interface of the Cookidoo app and signs in with the app's client ID. Vorwerk can change or close it at any time without notice. You use the adapter at your own risk. If the interface fails, the adapter keeps the last values and reports the error.
+- The live cooking state is for information only and may be late, missing or wrong. Do not rely on it for safety; the Thermomix still needs your supervision as described in its manual.
 - Please do not contact Vorwerk support about this adapter. Report problems in this repository's issues.
 
 ## Requirements
