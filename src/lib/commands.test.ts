@@ -19,14 +19,15 @@ import {
 } from './commands';
 import { Http } from './http';
 import { parseShopping } from './mapping';
-import { commandIds } from './objects';
+import { AREAS, AREA_STATES } from './objects';
 
 const TODAY = '2026-12-21';
 const ULID = '01K2CTJ9Y1BABRG5MXK44CFZS4';
 
 describe('commands', () => {
     it('knows exactly the command states', () => {
-        expect([...COMMANDS].sort()).to.deep.equal(commandIds().sort());
+        const writable = AREAS.flatMap(area => AREA_STATES[area]).filter(def => def.write);
+        expect([...COMMANDS].sort()).to.deep.equal(writable.map(def => def.id).sort());
         expect(isCommand('shoppingList.addItem')).to.equal(true);
         expect(isCommand('shoppingList.json')).to.equal(false);
         expect(areaOf('calendar.addRecipe')).to.equal('calendar');

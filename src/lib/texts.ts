@@ -54,7 +54,7 @@ export const TEXTS = {
     },
 } as const satisfies Record<string, Record<Lang, string>>;
 
-export type TextKey = keyof typeof TEXTS;
+type TextKey = keyof typeof TEXTS;
 
 /**
  * A translated text with `{0}`, `{1}` … filled in.

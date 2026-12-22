@@ -385,7 +385,7 @@ export function parseCommand(
 }
 
 /** What running a command needs. */
-export interface CommandDeps {
+interface CommandDeps {
     /** Cookidoo endpoints */
     api: Api;
     /** Time in epoch milliseconds */

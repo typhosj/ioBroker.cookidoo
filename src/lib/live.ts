@@ -1,6 +1,6 @@
 import { str, type Timers } from './util';
 
-export type CookStatus = 'running' | 'paused' | 'done' | 'acknowledged' | 'stale';
+type CookStatus = 'running' | 'paused' | 'done' | 'acknowledged' | 'stale';
 
 export type LiveValues = Record<
     | 'status'
@@ -20,7 +20,7 @@ export type LiveValues = Record<
 >;
 
 /** One decoded push of an appliance. */
-export interface CookState {
+interface CookState {
     /** Appliance ID, see `applianceId`. */
     id: string;
     /** Lower-cased `state` of the push. */

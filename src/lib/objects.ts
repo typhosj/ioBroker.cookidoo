@@ -133,10 +133,3 @@ export const APPLIANCE_STATES: readonly StateDef[] = [
     ro('messageCriticality', 'Appliance message criticality', 'string', 'text'),
     ro('lastUpdate', 'Last live update', 'number', 'date'),
 ];
-
-/** IDs of all command states. */
-export function commandIds(): string[] {
-    return AREAS.flatMap(a => AREA_STATES[a])
-        .filter(d => d.write)
-        .map(d => d.id);
-}

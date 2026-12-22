@@ -7,7 +7,6 @@ import {
     INFO_STATES,
     PUSH_STATE,
     SESSION_STATES,
-    commandIds,
     type StateDef,
 } from './objects';
 
@@ -48,7 +47,7 @@ describe('objects', () => {
                 expect(def.read).to.equal(true);
             }
         }
-        expect(commandIds()).to.have.length(17);
+        expect(all.filter(def => def.write)).to.have.length(17);
     });
 
     it('types JSON states as strings and gives temperatures a unit', () => {
