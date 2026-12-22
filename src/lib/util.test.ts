@@ -1,5 +1,18 @@
 import { expect } from 'chai';
-import { BACKOFF_STEPS_MS, CookidooError, errorText, isRecord, nextBackoff, num, str } from './util';
+import {
+    BACKOFF_STEPS_MS,
+    CookidooError,
+    Latest,
+    Serial,
+    allFailed,
+    errorText,
+    isAuth,
+    isOutage,
+    isRecord,
+    nextBackoff,
+    num,
+    str,
+} from './util';
 
 describe('util', () => {
     it('isRecord accepts plain objects only', () => {
@@ -47,5 +60,62 @@ describe('util', () => {
         expect(e.status).to.equal(503);
         expect(errorText(e)).to.equal('GET /x answered 503');
         expect(errorText('plain')).to.equal('plain');
+    });
+
+    it('tells outages from area failures', () => {
+        expect(isOutage(new CookidooError('request', 'GET /x timed out'))).to.equal(true);
+        for (const status of [500, 503, 401, 403, 429]) {
+            expect(isOutage(new CookidooError('request', 'x', status)), String(status)).to.equal(true);
+        }
+        expect(isOutage(new CookidooError('request', 'x', 404))).to.equal(false);
+        expect(isOutage(new CookidooError('parse', 'x'))).to.equal(false);
+        expect(isOutage(new CookidooError('auth', 'x'))).to.equal(false);
+        expect(isOutage(new TypeError('fetch failed'))).to.equal(true);
+    });
+
+    it('isAuth accepts rejected credentials only', () => {
+        expect(isAuth(new CookidooError('auth', 'x'))).to.equal(true);
+        expect(isAuth(new CookidooError('request', 'x', 401))).to.equal(false);
+        expect(isAuth({ kind: 'auth' })).to.equal(false);
+        expect(isAuth(undefined)).to.equal(false);
+    });
+
+    it('allFailed needs at least one attempt and no success', () => {
+        expect(allFailed([])).to.equal(false);
+        expect(allFailed([false])).to.equal(true);
+        expect(allFailed([false, false])).to.equal(true);
+        expect(allFailed([false, true])).to.equal(false);
+    });
+
+    it('Latest marks an older run as outdated once a newer one of the same key starts', () => {
+        const runs = new Latest();
+        const poll = runs.start('shoppingList');
+        const other = runs.start('recipes');
+        expect(poll()).to.equal(true);
+        const refresh = runs.start('shoppingList');
+        expect(poll()).to.equal(false);
+        expect(refresh()).to.equal(true);
+        expect(other()).to.equal(true);
+    });
+
+    it('Serial runs work in order and goes on after a failure', async () => {
+        const serial = new Serial();
+        const seen: string[] = [];
+        let release = (): void => undefined;
+        const first = serial.run(async () => {
+            await new Promise<void>(resolve => (release = resolve));
+            seen.push('first');
+            throw new Error('broken');
+        });
+        const second = serial.run(() => {
+            seen.push('second');
+            return Promise.resolve(2);
+        });
+        await Promise.resolve();
+        expect(seen).to.deep.equal([]);
+        release();
+        expect(await first.catch(errorText)).to.equal('broken');
+        expect(await second).to.equal(2);
+        expect(seen).to.deep.equal(['first', 'second']);
     });
 });

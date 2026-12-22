@@ -8,6 +8,7 @@ import {
     parseStep,
     parseTemperature,
     parseTimestamp,
+    restartValues,
     type LiveValues,
 } from './live';
 
@@ -281,5 +282,14 @@ describe('live', () => {
             clock.advance(200_000);
             expect(writes).to.have.length(1);
         });
+    });
+
+    it('turns a cooking state stored by an earlier run stale', () => {
+        for (const status of ['running', 'paused']) {
+            expect(restartValues(status), status).to.deep.equal({ status: 'stale', active: false });
+        }
+        for (const status of ['idle', 'done', 'acknowledged', 'stale', '', 'RUNNING', null, undefined, 1]) {
+            expect(restartValues(status), String(status)).to.equal(undefined);
+        }
     });
 });

@@ -92,3 +92,67 @@ export function nextBackoff(previousMs?: number): number {
     const index = previousMs === undefined ? -1 : BACKOFF_STEPS_MS.indexOf(previousMs);
     return BACKOFF_STEPS_MS[Math.min(index + 1, BACKOFF_STEPS_MS.length - 1)];
 }
+
+/**
+ * True when Cookidoo rejected the credentials: all work stops until the settings change.
+ *
+ * @param error anything thrown
+ */
+export function isAuth(error: unknown): error is CookidooError {
+    return error instanceof CookidooError && error.kind === 'auth';
+}
+
+/**
+ * True when an error means Cookidoo is not usable right now: polling pauses with backoff.
+ * A parse error or another 4xx only costs one area its update.
+ *
+ * @param error anything thrown
+ */
+export function isOutage(error: unknown): boolean {
+    if (!(error instanceof CookidooError)) {
+        return true;
+    }
+    const s = error.status;
+    return error.kind === 'request' && (s === undefined || s >= 500 || s === 401 || s === 403 || s === 429);
+}
+
+/**
+ * True when a poll cycle tried something and nothing worked, which counts as an outage.
+ *
+ * @param results success of each step of the cycle
+ */
+export function allFailed(results: readonly boolean[]): boolean {
+    return results.length > 0 && !results.includes(true);
+}
+
+/** Tells a run that a newer one of the same key has started, so an older answer is not written last. */
+export class Latest {
+    private readonly runs = new Map<string, number>();
+
+    /**
+     * Starts a run; the returned function is true while no newer run of the key has started.
+     *
+     * @param key what is fetched
+     */
+    public start(key: string): () => boolean {
+        const run = (this.runs.get(key) ?? 0) + 1;
+        this.runs.set(key, run);
+        return () => this.runs.get(key) === run;
+    }
+}
+
+/** Runs asynchronous work one after another, in call order. */
+export class Serial {
+    private tail: Promise<unknown> = Promise.resolve();
+
+    /**
+     * Resolves or rejects with the result of `work`; a failure does not stop later work.
+     *
+     * @param work the work
+     */
+    public run<T>(work: () => Promise<T>): Promise<T> {
+        const result = this.tail.then(work);
+        this.tail = result.catch(() => undefined);
+        return result;
+    }
+}
