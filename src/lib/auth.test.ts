@@ -13,6 +13,7 @@ interface CiamOptions {
     loginStatus?: number;
     authorizeStatus?: number;
     wrongState?: boolean;
+    loginReply?: (state: string) => FakeReply;
 }
 
 function fakeCiam(options: CiamOptions = {}): ReturnType<typeof fakeFetch> {
@@ -48,6 +49,9 @@ function fakeCiam(options: CiamOptions = {}): ReturnType<typeof fakeFetch> {
             return { body: '<form><input type="hidden" name="requestId" value="REQ-1"></form>' };
         }
         if (url.pathname === '/login-srv/login') {
+            if (options.loginReply) {
+                return options.loginReply(state);
+            }
             if (options.loginStatus) {
                 return { status: options.loginStatus };
             }
@@ -93,6 +97,11 @@ async function failure(promise: Promise<unknown>): Promise<CookidooError> {
     );
     expect(error).to.be.instanceOf(CookidooError);
     return error as CookidooError;
+}
+
+function lastTokenForm(f: ReturnType<typeof fakeFetch>): Record<string, string> {
+    const last = f.requests.filter(r => r.url.endsWith('/token-srv/token')).pop();
+    return Object.fromEntries(new URLSearchParams(last?.body));
 }
 
 describe('auth', () => {
@@ -201,6 +210,7 @@ describe('auth', () => {
         expect(await auth.accessToken()).to.equal('A1');
         now = 3_600_000 - 299_000;
         expect(await auth.accessToken()).to.equal('A2');
+        expect(lastTokenForm(f)).to.include({ grant_type: 'refresh_token', refresh_token: 'R1' });
     });
 
     it('renew() forces a refresh', async () => {
@@ -209,6 +219,9 @@ describe('auth', () => {
         await auth.accessToken();
         await auth.renew();
         expect(await auth.accessToken()).to.equal('A2');
+        expect(lastTokenForm(f)).to.include({ grant_type: 'refresh_token', refresh_token: 'R1' });
+        await auth.renew();
+        expect(lastTokenForm(f)).to.include({ grant_type: 'refresh_token', refresh_token: 'R2' });
     });
 
     it('rejects a malformed discovery document', async () => {
@@ -239,22 +252,102 @@ describe('auth', () => {
         expect(seen).to.deep.equal([{ accessToken: 'A', refreshToken: 'R0', expiresAt: 43_200_000 }]);
     });
 
+    const loginFailure = async (loginReply: (state: string) => FakeReply): Promise<CookidooError> => {
+        const f = fakeCiam({ loginReply });
+        const error = await failure(new Auth(new Http(f.fetch), CFG).accessToken());
+        expect(error.message).to.not.contain('?').and.not.contain('secret');
+        expect(f.requests.filter(r => r.url.includes('evil.example'))).to.have.length(0);
+        return error;
+    };
+    const redirect = (location: string): FakeReply => ({ status: 302, headers: { location } });
+
     it('gives up on an endless redirect chain of the login service', async () => {
-        const inner = fakeCiam();
         let hops = 0;
-        const f = fakeFetch(async req => {
-            if (req.url.includes('/login-srv/') || req.url.endsWith('/loop')) {
-                hops++;
-                return { status: 302, headers: { location: `${CIAM}/loop` } };
-            }
-            const r = await inner.fetch(req.url, { method: req.method, headers: req.headers });
-            return {
-                status: r.status,
-                headers: Object.fromEntries(r.headers),
-                body: await new Response(r.body).text(),
-            };
+        const error = await loginFailure(() => {
+            hops++;
+            return redirect(`${CIAM}/login-srv/login?again=1`);
         });
-        expect((await failure(new Auth(new Http(f.fetch), CFG).accessToken())).kind).to.equal('auth');
+        expect(error.kind).to.equal('request');
         expect(hops).to.equal(10);
+    });
+
+    it('treats a login answer without a usable redirect as a request error', async () => {
+        for (const reply of [
+            { status: 200, body: 'maintenance' },
+            { status: 302 },
+            redirect('https://evil.example/x?a=1'),
+        ]) {
+            expect((await loginFailure(() => reply)).kind).to.equal('request');
+        }
+    });
+
+    it('blames the credentials for an app redirect without code only if the service is not at fault', async () => {
+        const app = (error: string): Promise<CookidooError> =>
+            loginFailure(state => redirect(`com.vorwerk.cookidoo://code-grant?error=${error}&state=${state}`));
+        expect((await app('temporarily_unavailable')).kind).to.equal('request');
+        expect((await app('server_error')).kind).to.equal('request');
+        expect((await app('access_denied')).kind).to.equal('auth');
+    });
+
+    it('rejects a malformed redirect target', async () => {
+        expect((await loginFailure(() => redirect('http://['))).kind).to.equal('parse');
+    });
+
+    it('accepts only https discovery endpoints on the CIAM origin and caches no bad one', async () => {
+        const good = { authorization_endpoint: `${CIAM}/a`, token_endpoint: `${CIAM}/t` };
+        let doc = good;
+        const f = fakeFetch(req =>
+            req.url.endsWith('openid-configuration')
+                ? { body: doc }
+                : { body: { access_token: 'A', refresh_token: 'R' } },
+        );
+        const auth = new Auth(new Http(f.fetch), CFG, () => 0);
+        auth.restore('R0');
+        for (const bad of ['', '/relative', CIAM.replace('https:', 'http:'), 'https://evil.example/t']) {
+            for (const key of ['authorization_endpoint', 'token_endpoint']) {
+                doc = { ...good, [key]: bad };
+                expect((await failure(auth.accessToken())).kind).to.equal('parse');
+            }
+        }
+        expect(f.requests.every(r => r.url.endsWith('openid-configuration'))).to.equal(true);
+        doc = good;
+        expect(await auth.accessToken()).to.equal('A');
+    });
+
+    it('reads expires_in as number or numeric string and defaults a non-finite one', async () => {
+        for (const [raw, seconds] of [
+            ['"3600"', 3600],
+            ['1e999', 43_200],
+            ['-5', 43_200],
+        ] as const) {
+            const f = fakeFetch(req =>
+                req.url.endsWith('openid-configuration')
+                    ? { body: { authorization_endpoint: `${CIAM}/a`, token_endpoint: `${CIAM}/t` } }
+                    : { body: `{"access_token":"A","expires_in":${raw}}` },
+            );
+            const auth = new Auth(new Http(f.fetch), CFG, () => 0);
+            const seen: Tokens[] = [];
+            auth.onTokens = t => seen.push(t);
+            auth.restore('R0');
+            await auth.accessToken();
+            expect(seen[0].expiresAt).to.equal(seconds * 1000);
+        }
+    });
+
+    it('does not renew a short-lived token on every call', async () => {
+        let now = 0;
+        let n = 0;
+        const f = fakeFetch(req =>
+            req.url.endsWith('openid-configuration')
+                ? { body: { authorization_endpoint: `${CIAM}/a`, token_endpoint: `${CIAM}/t` } }
+                : { body: { access_token: `A${++n}`, expires_in: 300 } },
+        );
+        const auth = new Auth(new Http(f.fetch), CFG, () => now);
+        auth.restore('R0');
+        expect(await auth.accessToken()).to.equal('A1');
+        now = 149_000;
+        expect(await auth.accessToken()).to.equal('A1');
+        now = 150_000;
+        expect(await auth.accessToken()).to.equal('A2');
     });
 });

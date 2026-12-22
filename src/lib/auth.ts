@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Http, HttpRequest } from './http';
 import type { Locale } from './locales';
-import { CookidooError, isRecord } from './util';
+import { CookidooError, isRecord, num } from './util';
 
 export const CIAM = 'https://ciam.prod.cookidoo.vorwerk-digital.com';
 /** Public OAuth2 client of the Cookidoo Android app (cookidoo-api docs/oauth-client.md). */
@@ -14,6 +14,8 @@ export const BROWSER_UA =
 const EXPIRY_MARGIN_MS = 300_000;
 const DEFAULT_EXPIRES_S = 43_200;
 const MAX_LOGIN_HOPS = 10;
+/** Errors of the app redirect that say the service failed, not the credentials. */
+const TEMPORARY_OAUTH_ERRORS = ['server_error', 'temporarily_unavailable'];
 
 /** Token set of one login or refresh. */
 export interface Tokens {
@@ -72,6 +74,14 @@ function parseJson(text: string): unknown {
     }
 }
 
+function isCiamUrl(value: unknown): value is string {
+    if (typeof value !== 'string' || !URL.canParse(value)) {
+        return false;
+    }
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.origin === CIAM;
+}
+
 function parseTokens(text: string, previousRefresh: string | undefined, now: number): Tokens {
     const body = parseJson(text);
     if (!isRecord(body) || typeof body.access_token !== 'string' || !body.access_token) {
@@ -82,8 +92,13 @@ function parseTokens(text: string, previousRefresh: string | undefined, now: num
     if (!refreshToken) {
         throw new CookidooError('parse', 'token answer without refresh token');
     }
-    const expiresIn = typeof body.expires_in === 'number' && body.expires_in > 0 ? body.expires_in : DEFAULT_EXPIRES_S;
+    const seconds = num(body.expires_in);
+    const expiresIn = seconds !== null && seconds > 0 ? seconds : DEFAULT_EXPIRES_S;
     return { accessToken: body.access_token, refreshToken, expiresAt: now + expiresIn * 1000 };
+}
+
+function rejected(): CookidooError {
+    return new CookidooError('auth', 'Cookidoo rejected the email address or password');
 }
 
 /** Account and market of the login. */
@@ -101,6 +116,7 @@ export class Auth implements TokenSource {
     /** Called with every new token set, so it can be stored. */
     public onTokens: ((tokens: Tokens) => void) | undefined;
     private tokens: Tokens | undefined;
+    private margin = EXPIRY_MARGIN_MS;
     private oidc: { authorize: string; token: string } | undefined;
     private pending: Promise<void> | undefined;
 
@@ -124,9 +140,9 @@ export class Auth implements TokenSource {
         this.tokens = { accessToken: '', refreshToken, expiresAt: 0 };
     }
 
-    /** The current access token, renewed five minutes before it expires. */
+    /** The current access token, renewed five minutes (short-lived: half its life) before it expires. */
     public async accessToken(): Promise<string> {
-        if (!this.tokens || this.now() >= this.tokens.expiresAt - EXPIRY_MARGIN_MS) {
+        if (!this.tokens || this.now() >= this.tokens.expiresAt - this.margin) {
             await this.renew();
         }
         if (!this.tokens) {
@@ -169,11 +185,7 @@ export class Auth implements TokenSource {
                 throw new CookidooError('request', `OIDC discovery answered ${r.status}`, r.status);
             }
             const doc = parseJson(r.text);
-            if (
-                !isRecord(doc) ||
-                typeof doc.authorization_endpoint !== 'string' ||
-                typeof doc.token_endpoint !== 'string'
-            ) {
+            if (!isRecord(doc) || !isCiamUrl(doc.authorization_endpoint) || !isCiamUrl(doc.token_endpoint)) {
                 throw new CookidooError('parse', 'unexpected OIDC discovery document');
             }
             this.oidc = { authorize: doc.authorization_endpoint, token: doc.token_endpoint };
@@ -204,7 +216,7 @@ export class Auth implements TokenSource {
         if (page.status !== 200) {
             throw new CookidooError('request', `login page answered ${page.status}`, page.status);
         }
-        const code = await this.submit(extractRequestId(page.text), state);
+        const code = await this.submit(extractRequestId(page.text), state, new URL(page.url));
         const r = await this.http.request(oidc.token, {
             method: 'POST',
             headers: this.headers(),
@@ -227,8 +239,9 @@ export class Auth implements TokenSource {
      *
      * @param requestId id of the login form
      * @param state OAuth state the redirect must repeat
+     * @param form URL of the login page; a redirect back to it means the login was refused
      */
-    private async submit(requestId: string, state: string): Promise<string> {
+    private async submit(requestId: string, state: string, form: URL): Promise<string> {
         let url = `${CIAM}/login-srv/login`;
         let req: HttpRequest = {
             method: 'POST',
@@ -242,7 +255,7 @@ export class Auth implements TokenSource {
             }
             const location = r.headers.get('location');
             if (r.status < 300 || r.status > 399 || !location) {
-                break;
+                throw new CookidooError('request', `login service answered ${r.status} without a redirect`, r.status);
             }
             if (location.startsWith(REDIRECT_URI)) {
                 const query = new URLSearchParams(location.slice(location.indexOf('?') + 1));
@@ -250,20 +263,28 @@ export class Auth implements TokenSource {
                     throw new CookidooError('parse', 'OAuth state mismatch');
                 }
                 const code = query.get('code');
-                if (!code) {
-                    break;
+                if (code) {
+                    return code;
                 }
-                return code;
+                if (TEMPORARY_OAUTH_ERRORS.includes(query.get('error') ?? '')) {
+                    throw new CookidooError('request', 'login service is temporarily unavailable');
+                }
+                throw rejected();
+            }
+            if (!URL.canParse(location, url)) {
+                throw new CookidooError('parse', 'login service sent a malformed redirect');
             }
             const next = new URL(location, url);
+            if (next.origin === form.origin && next.pathname === form.pathname) {
+                throw rejected();
+            }
             if (next.origin !== CIAM) {
-                // The login form again: CIAM sends a rejected login back to it.
-                break;
+                throw new CookidooError('request', 'login service redirected to an unexpected origin');
             }
             url = next.toString();
             req = { headers: { 'user-agent': BROWSER_UA } };
         }
-        throw new CookidooError('auth', 'Cookidoo rejected the email address or password');
+        throw new CookidooError('request', 'login service redirected too often');
     }
 
     private async refresh(refreshToken: string): Promise<void> {
@@ -288,6 +309,7 @@ export class Auth implements TokenSource {
 
     private set(tokens: Tokens): void {
         this.tokens = tokens;
+        this.margin = Math.min(EXPIRY_MARGIN_MS, (tokens.expiresAt - this.now()) / 2);
         try {
             this.onTokens?.(tokens);
         } catch {
