@@ -85,11 +85,13 @@ The states below `session` hold the encrypted login and push registration and th
 
 - `shoppingList.json`: `[{id, name, quantity, unit, checked, kind, recipeId}]`. `kind` is `"ingredient"` (from a recipe) or `"additional"` (added by hand). `quantity`, `unit` and `recipeId` can be `null`.
 - `shoppingList.recipes`: `[{id, title, custom}]`. `custom` is `true` for one of your own recipes.
-- `calendar.today`: `{date, recipes: [{id, title, totalTime, custom}]}` with `date` as `YYYY-MM-DD`
+- `calendar.today`: `{date, recipes: [{id, title, totalTime, custom, image}]}` with `date` as `YYYY-MM-DD`
 - `calendar.week`: an array of such days
-- `recipes.json`: `[{id, title, totalTime, servings, basedOn}]`. `basedOn` is the ID of the copied Cookidoo recipe or `null`.
-- `collections.custom` and `.managed`: `[{id, title, chapters: [{title, recipes: [{id, title}]}]}]`
-- `search.results`: `[{id, title, totalTime, rating}]`, at most 20 hits in Cookidoo's order; `[]` when nothing was found. `rating` is the average rating up to 5, or `null`.
+- `recipes.json`: `[{id, title, totalTime, servings, basedOn, image}]`. `basedOn` is the ID of the copied Cookidoo recipe or `null`.
+- `collections.custom` and `.managed`: `[{id, title, chapters: [{title, recipes: [{id, title, image}]}]}]`
+- `search.results`: `[{id, title, totalTime, rating, image}]`, at most 20 hits in Cookidoo's order; `[]` when nothing was found. `rating` is the average rating up to 5, or `null`.
+
+`image` is the address of the recipe picture on Vorwerk's image server, or `null`. The device that shows it needs internet access.
 
 `totalTime` is in seconds. Times, servings and the title of an own recipe in the week plan are `null` when unknown.
 
@@ -142,6 +144,7 @@ The answer is `{ ok: true, id: '…' }` or `{ ok: false, error: 'not found' }`. 
 | `collections.remove`, `.addManaged`, `.removeManaged` | `{collection}` |
 | `collections.addRecipe`, `.removeRecipe` | `{collection, recipe}` |
 | `search.recipes` | `{query}` |
+| `recipes.details` | `{recipe}` |
 
 `search.recipes` answers `{ ok: true, recipes: [...] }` with the entries of `search.results` and leaves that state unchanged. The ID of a hit works in all recipe commands, for example to plan the first one for today:
 
@@ -152,6 +155,21 @@ sendTo('cookidoo.0', 'search.recipes', { query: 'Pumpkin soup' }, answer => {
     }
 });
 ```
+
+`recipes.details` reads one recipe with its ingredients. It has no state and changes nothing:
+
+```js
+sendTo('cookidoo.0', 'recipes.details', { recipe: 'r907016' }, answer => log(JSON.stringify(answer)));
+```
+
+It answers `{ ok: true, recipe: {...} }` with:
+
+- `id`, `title`, `image`, and `url`, the address of the recipe page
+- `totalTime` and `activeTime` in seconds
+- `servings` and `servingsUnit`, e.g. `6` and `"Portionen"`; `servingsUnit` is `null` for one of your own recipes
+- `ingredients`: `[{title, items: [{name, quantity, quantityTo, unit, preparation, optional, alternative}]}]`, or `null` when there are none
+
+`quantityTo` is the upper end of a range such as 25–30 g. `alternative` is an ingredient that can be used instead, or `null`. For your own recipes, `name` holds the whole line including the amount. Everything unknown is `null`.
 
 ## Not supported
 
@@ -175,6 +193,11 @@ Email addresses, passwords, tokens and long IDs are removed from the live messag
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (typhosj) Recipe pictures: search results, week plan, own recipes and collections contain the new field `image`
+- (typhosj) New `sendTo` command `recipes.details`: times, servings and ingredients of a recipe, and the address of its page
 
 ### 0.1.0 (2026-12-22)
 
