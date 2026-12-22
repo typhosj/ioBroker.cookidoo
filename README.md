@@ -91,7 +91,7 @@ The states below `session` hold the encrypted login and push registration and th
 - `collections.custom` and `.managed`: `[{id, title, chapters: [{title, recipes: [{id, title, image}]}]}]`
 - `search.results`: `[{id, title, totalTime, rating, image}]`, at most 20 hits in Cookidoo's order; `[]` when nothing was found. `rating` is the average rating up to 5, or `null`.
 
-`image` is the address of the recipe picture on Vorwerk's image server, or `null`. The device that shows it needs internet access.
+`image` is the address of the recipe picture on one of Vorwerk's image servers, or `null`. The device that shows it needs internet access.
 
 `totalTime` is in seconds. Times, servings and the title of an own recipe in the week plan are `null` when unknown.
 

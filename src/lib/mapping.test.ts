@@ -36,10 +36,14 @@ const picture = (name: string): string =>
     `https://assets.tmecosys.com/image/upload/t_web_rdp_recipe_584x480/img/recipe/${name}`;
 
 describe('mapping', () => {
-    it('keeps pictures of the image server only and fills in the size', () => {
+    it('keeps pictures of the image servers only and fills in the size', () => {
         const base = 'https://assets.tmecosys.com/image/upload';
         expect(imageUrl(`${base}/{transformation}/img/recipe/a`)).to.equal(picture('a'));
         expect(imageUrl(`${base}/t_x/a.jpg`)).to.equal(`${base}/t_x/a.jpg`);
+        // Photos that users upload for their own recipes.
+        expect(imageUrl('https://ugc.assets.tmecosys.com/image/upload/{transformation}/prod/img/a.jpg')).to.equal(
+            'https://ugc.assets.tmecosys.com/image/upload/t_web_rdp_recipe_584x480/prod/img/a.jpg',
+        );
         const longest = `${base}/${'a'.repeat(500 - base.length - 1)}`;
         expect(imageUrl(longest)).to.equal(longest);
         for (const bad of [
@@ -54,6 +58,7 @@ describe('mapping', () => {
             'https://assets.tmecosys.com:8443/a',
             'https://user:pw@assets.tmecosys.com/a',
             'https://assets.tmecosys.com.evil.example/a',
+            'https://evil.assets.tmecosys.com/a',
             'https://evil.example/assets.tmecosys.com/a',
             'javascript:alert(1)',
         ]) {

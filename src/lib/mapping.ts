@@ -99,12 +99,13 @@ class NestedLists {
 
 // ---- recipe pictures
 
-const IMAGE_HOST = 'assets.tmecosys.com';
+/** Vorwerk's own pictures, and the photos users upload for their own recipes. */
+const IMAGE_HOSTS = ['assets.tmecosys.com', 'ugc.assets.tmecosys.com'];
 /** Cookidoo leaves the size of a picture open; this one has about 35 KB. */
 const IMAGE_SIZE = 't_web_rdp_recipe_584x480';
 
 /**
- * The address of a recipe picture on Vorwerk's image server, or null for anything else.
+ * The address of a recipe picture on one of Vorwerk's image servers, or null for anything else.
  *
  * @param value untrusted address, with `{transformation}` in place of the size
  */
@@ -116,7 +117,7 @@ export function imageUrl(value: unknown): string | null {
     }
     try {
         const url = new URL(text.replace('{transformation}', IMAGE_SIZE));
-        const trusted = url.protocol === 'https:' && url.host === IMAGE_HOST && !url.username && !url.password;
+        const trusted = url.protocol === 'https:' && IMAGE_HOSTS.includes(url.host) && !url.username && !url.password;
         return trusted ? url.href : null;
     } catch {
         return null;
