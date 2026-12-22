@@ -1,5 +1,5 @@
 import { DAY } from './days';
-import { CookidooError, isRecord, num, str } from './util';
+import { CookidooError, isRecord, MAX_TEXT, num, str } from './util';
 
 export const MAX_ENTRIES = 500;
 export const MAX_TEXT_STATE = 2000;
@@ -95,6 +95,50 @@ class NestedLists {
             throw new CookidooError('parse', `${this.what} are missing`);
         }
     }
+}
+
+// ---- recipe pictures
+
+const IMAGE_HOST = 'assets.tmecosys.com';
+/** Cookidoo leaves the size of a picture open; this one has about 35 KB. */
+const IMAGE_SIZE = 't_web_rdp_recipe_584x480';
+
+/**
+ * The address of a recipe picture on Vorwerk's image server, or null for anything else.
+ *
+ * @param value untrusted address, with `{transformation}` in place of the size
+ */
+export function imageUrl(value: unknown): string | null {
+    // One character more, to notice an address that str() would cut.
+    const text = str(value, MAX_TEXT + 1);
+    if (!text || text.length > MAX_TEXT) {
+        return null;
+    }
+    try {
+        const url = new URL(text.replace('{transformation}', IMAGE_SIZE));
+        const trusted = url.protocol === 'https:' && url.host === IMAGE_HOST && !url.username && !url.password;
+        return trusted ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * The picture of a recipe. The search and own recipes send `image`, week plan and collections
+ * `assets.images`, recipe details `descriptiveAssets`.
+ *
+ * @param recipe untrusted recipe
+ */
+function imageOf(recipe: Record<string, unknown>): string | null {
+    const sets: unknown[] = [
+        Array.isArray(recipe.descriptiveAssets) ? recipe.descriptiveAssets[0] : undefined,
+        isRecord(recipe.assets) ? recipe.assets.images : undefined,
+    ];
+    const candidates = [
+        recipe.image,
+        ...sets.flatMap(set => (isRecord(set) ? [set.square, set.landscape, set.portrait] : [])),
+    ];
+    return candidates.map(imageUrl).find(url => url !== null) ?? null;
 }
 
 // ---- shopping list
@@ -259,6 +303,8 @@ export interface OwnRecipe {
     servings: number | null;
     /** ID of the recipe it was copied from */
     basedOn: string | null;
+    /** Address of the picture */
+    image: string | null;
 }
 
 /**
@@ -286,6 +332,7 @@ export function parseOwnRecipes(raw: unknown): OwnRecipe[] {
             totalTime: num(content.totalTime),
             servings: isRecord(content.yield) ? num(content.yield.value) : null,
             basedOn: based ? (/\/(r\d{1,10})(?:[/?#]|$)/.exec(based)?.[1] ?? null) : null,
+            image: imageOf(content),
         });
     }
     requireUsable(entries, result.length, 'own recipes');
@@ -314,6 +361,8 @@ export interface SearchHit {
     totalTime: number | null;
     /** Average rating, up to 5 */
     rating: number | null;
+    /** Address of the picture */
+    image: string | null;
 }
 
 /**
@@ -332,6 +381,7 @@ export function parseSearch(raw: unknown): SearchHit[] {
                 title: str(entry.title) ?? id,
                 totalTime: num(entry.totalTime),
                 rating: num(entry.rating),
+                image: imageOf(entry),
             });
         }
     }
@@ -351,6 +401,8 @@ interface PlanRecipe {
     totalTime: number | null;
     /** One of the own recipes */
     custom: boolean;
+    /** Address of the picture */
+    image: string | null;
 }
 
 /** One day of the week plan. */
@@ -372,11 +424,17 @@ function planRecipe(r: unknown): PlanRecipe | undefined {
         return undefined;
     }
     const time = num(r.totalTime);
-    return { id, title: str(r.title), totalTime: time === null ? null : Math.round(time), custom: false };
+    return {
+        id,
+        title: str(r.title),
+        totalTime: time === null ? null : Math.round(time),
+        custom: false,
+        image: imageOf(r),
+    };
 }
 
 /**
- * Days of one `my-week` answer. Own recipes come only as IDs; their titles come from `own`.
+ * Days of one `my-week` answer. Own recipes come only as IDs; their titles and pictures come from `own`.
  *
  * @param raw answer of `planning:api-my-week-from-date`
  * @param own own recipes by ID
@@ -399,7 +457,11 @@ export function parseWeek(raw: unknown, own: ReadonlyMap<string, OwnRecipe>, onD
         const ownRecipes = ownIds.flatMap((value): PlanRecipe[] => {
             const id = str(value);
             const recipe = id ? own.get(id) : undefined;
-            return id ? [{ id, title: recipe?.title ?? null, totalTime: recipe?.totalTime ?? null, custom: true }] : [];
+            if (!id) {
+                return [];
+            }
+            const { title = null, totalTime = null, image = null } = recipe ?? {};
+            return [{ id, title, totalTime, custom: true, image }];
         });
         requireUsable(ownIds, ownRecipes.length, 'own recipes of the week plan');
         // A day with own recipes only may come without the other list.
@@ -464,6 +526,8 @@ export interface Collection {
             id: string;
             /** Recipe title */
             title: string;
+            /** Address of the picture */
+            image: string | null;
         }[];
     }[];
 }
@@ -501,7 +565,9 @@ export function parseCollections(
             recipes: cap(
                 recipeLists.read(chapter.recipes, r => {
                     const recipeId = isRecord(r) ? str(r.id) : null;
-                    return isRecord(r) && recipeId ? { id: recipeId, title: str(r.title) ?? recipeId } : undefined;
+                    return isRecord(r) && recipeId
+                        ? { id: recipeId, title: str(r.title) ?? recipeId, image: imageOf(r) }
+                        : undefined;
                 }),
                 onDrop,
             ),

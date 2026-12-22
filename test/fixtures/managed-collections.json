@@ -4,7 +4,7 @@
             "id": "col500561",
             "title": "Schneeweiß und zuckersüß",
             "description": "Weiße Desserts",
-            "chapters": [{ "title": "Desserts", "recipes": [{ "id": "r907016", "title": "Mini-Pavlova mit Orangen", "type": "VORWERK", "totalTime": "6600.0" }] }]
+            "chapters": [{ "title": "Desserts", "recipes": [{ "id": "r907016", "title": "Mini-Pavlova mit Orangen", "type": "VORWERK", "totalTime": "6600.0", "assets": { "images": { "square": "https://assets.tmecosys.com/image/upload/{transformation}/img/recipe/pavlova" } } }] }]
         }
     ],
     "page": { "page": 0, "totalPages": 1, "totalElements": 1 }

@@ -8,6 +8,7 @@ import {
     cap,
     createdId,
     cutText,
+    imageUrl,
     mergeWeeks,
     pagesToRead,
     parseCollections,
@@ -24,17 +25,64 @@ import {
 } from './mapping';
 import { CookidooError } from './util';
 
+/**
+ * The address of a fixture picture as the states hold it.
+ *
+ * @param name last part of the address
+ */
+const picture = (name: string): string =>
+    `https://assets.tmecosys.com/image/upload/t_web_rdp_recipe_584x480/img/recipe/${name}`;
+
 describe('mapping', () => {
+    it('keeps pictures of the image server only and fills in the size', () => {
+        const base = 'https://assets.tmecosys.com/image/upload';
+        expect(imageUrl(`${base}/{transformation}/img/recipe/a`)).to.equal(picture('a'));
+        expect(imageUrl(`${base}/t_x/a.jpg`)).to.equal(`${base}/t_x/a.jpg`);
+        const longest = `${base}/${'a'.repeat(500 - base.length - 1)}`;
+        expect(imageUrl(longest)).to.equal(longest);
+        for (const bad of [
+            undefined,
+            null,
+            5,
+            {},
+            '',
+            'prod/img/customer-recipe/a.jpg',
+            `${longest}a`,
+            'http://assets.tmecosys.com/a',
+            'https://assets.tmecosys.com:8443/a',
+            'https://user:pw@assets.tmecosys.com/a',
+            'https://assets.tmecosys.com.evil.example/a',
+            'https://evil.example/assets.tmecosys.com/a',
+            'javascript:alert(1)',
+        ]) {
+            expect(imageUrl(bad), JSON.stringify(bad)).to.equal(null);
+        }
+    });
+
+    it('takes the first usable picture and never drops a recipe for a bad one', () => {
+        const image = (recipe: object): string | null => parseSearch({ data: [{ id: 'r1', ...recipe }] })[0].image;
+        const good = 'https://assets.tmecosys.com/image/upload/{transformation}/img/recipe/a';
+        expect(image({ image: 'https://evil.example/a', descriptiveAssets: [{ square: good }] })).to.equal(
+            picture('a'),
+        );
+        expect(image({ descriptiveAssets: [{ square: '', landscape: good }] })).to.equal(picture('a'));
+        expect(image({ assets: { images: { portrait: good } } })).to.equal(picture('a'));
+        for (const assets of ['x', null, [], { images: 'x' }, { images: { square: 5 } }]) {
+            expect(image({ image: 5, descriptiveAssets: assets, assets }), JSON.stringify(assets)).to.equal(null);
+        }
+        expect(image({ descriptiveAssets: [null] })).to.equal(null);
+    });
+
     it('reads search hits, also without time and rating', () => {
         expect(parseSearch(fixture('search.json'))).to.deep.equal([
-            { id: 'r100001', title: 'Kürbissuppe', totalTime: 1800, rating: 4.7 },
-            { id: 'r100002', title: 'Kürbis-Kokos-Suppe', totalTime: null, rating: null },
+            { id: 'r100001', title: 'Kürbissuppe', totalTime: 1800, rating: 4.7, image: picture('soup') },
+            { id: 'r100002', title: 'Kürbis-Kokos-Suppe', totalTime: null, rating: null, image: null },
         ]);
         expect(parseSearch({ data: [] })).to.deep.equal([]);
         const many = Array.from({ length: 21 }, (_v, i) => ({ id: `r${i}`, title: 'x' }));
         expect(parseSearch({ data: many })).to.have.length(20);
         expect(parseSearch({ data: [null, { title: 'no ID' }, { id: 'r1' }] })).to.deep.equal([
-            { id: 'r1', title: 'r1', totalTime: null, rating: null },
+            { id: 'r1', title: 'r1', totalTime: null, rating: null, image: null },
         ]);
         for (const bad of [undefined, null, [], {}, { data: 'x' }, { data: [{}] }]) {
             expect(() => parseSearch(bad), JSON.stringify(bad)).to.throw(CookidooError);
@@ -143,11 +191,23 @@ describe('mapping', () => {
         expect(days[0]).to.deep.equal({
             date: '2026-12-21',
             recipes: [
-                { id: 'r214846', title: 'Waffeln', totalTime: 1500, custom: false },
-                { id: '01K2CTJ9Y1BABRG5MXK44CFZS4', title: 'Vongole alla marinara', totalTime: 1800, custom: true },
+                { id: 'r214846', title: 'Waffeln', totalTime: 1500, custom: false, image: picture('waffles') },
+                {
+                    id: '01K2CTJ9Y1BABRG5MXK44CFZS4',
+                    title: 'Vongole alla marinara',
+                    totalTime: 1800,
+                    custom: true,
+                    image: picture('clams'),
+                },
             ],
         });
-        expect(parseWeek(fixture('week.json'), new Map())[0].recipes[1].title).to.equal(null);
+        expect(parseWeek(fixture('week.json'), new Map())[0].recipes[1]).to.deep.equal({
+            id: '01K2CTJ9Y1BABRG5MXK44CFZS4',
+            title: null,
+            totalTime: null,
+            custom: true,
+            image: null,
+        });
         expect(() => parseWeek({}, own)).to.throw(CookidooError);
         expect(
             parseWeek({ myDays: [{ dayKey: '21.12.2026' }, { dayKey: '2026-12-22', recipes: [] }] }, own),
@@ -159,7 +219,12 @@ describe('mapping', () => {
             { date: '2026-12-22', recipes: [] },
             { date: '2026-12-21', recipes: [] },
         ];
-        const b = [{ date: '2026-12-22', recipes: [{ id: 'r1', title: 'X', totalTime: null, custom: false }] }];
+        const b = [
+            {
+                date: '2026-12-22',
+                recipes: [{ id: 'r1', title: 'X', totalTime: null, custom: false, image: null }],
+            },
+        ];
         expect(mergeWeeks([a, b]).map(d => d.date)).to.deep.equal(['2026-12-21', '2026-12-22']);
         expect(mergeWeeks([a, b])[1].recipes).to.have.length(1);
         const v = calendarValues(mergeWeeks([a, b]), '2026-12-22');
@@ -179,6 +244,7 @@ describe('mapping', () => {
                 totalTime: 1800,
                 servings: 6,
                 basedOn: 'r166987',
+                image: picture('clams'),
             },
         ]);
         expect(recipesValues([]).count).to.equal(0);
@@ -190,7 +256,12 @@ describe('mapping', () => {
         expect(custom.collections[0]).to.deep.equal({
             id: '01JC1SRPRSW0SHE0AK8GCASABX',
             title: 'Weihnachten',
-            chapters: [{ title: '', recipes: [{ id: 'r907016', title: 'Mini-Pavlova mit Orangen' }] }],
+            chapters: [
+                {
+                    title: '',
+                    recipes: [{ id: 'r907016', title: 'Mini-Pavlova mit Orangen', image: picture('pavlova') }],
+                },
+            ],
         });
         expect(custom.totalPages).to.equal(1);
         expect(parseCollections({ managedlists: [], page: { totalPages: 99 } }, 'managedlists').totalPages).to.equal(
@@ -244,7 +315,14 @@ describe('mapping', () => {
             shoppingValues({ items, recipes: [] }, onDrop);
             shoppingValues({ items: [], recipes: many }, onDrop);
             recipesValues(
-                many.map(r => ({ id: r.id, title: r.title, totalTime: null, servings: null, basedOn: null })),
+                many.map(r => ({
+                    id: r.id,
+                    title: r.title,
+                    totalTime: null,
+                    servings: null,
+                    basedOn: null,
+                    image: null,
+                })),
                 onDrop,
             );
             calendarValues(
@@ -289,7 +367,7 @@ describe('mapping', () => {
         const content = { isBasedOn: 'https://cookidoo.de/recipes/recipe/de-DE/' };
         const items = [null, { recipeId: 'a' }, { recipeContent: {} }, { recipeId: 'b', recipeContent: content }];
         expect(parseOwnRecipes({ items })).to.deep.equal([
-            { id: 'b', title: 'b', totalTime: null, servings: null, basedOn: null },
+            { id: 'b', title: 'b', totalTime: null, servings: null, basedOn: null, image: null },
         ]);
     });
 
@@ -301,7 +379,7 @@ describe('mapping', () => {
                 id: 'c',
                 title: 'c',
                 chapters: [
-                    { title: '', recipes: [{ id: 'r1', title: 'r1' }] },
+                    { title: '', recipes: [{ id: 'r1', title: 'r1', image: null }] },
                     { title: '', recipes: [] },
                 ],
             },

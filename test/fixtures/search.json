@@ -6,12 +6,12 @@
             "rating": 4.7,
             "numberOfRatings": 132,
             "publishedAt": "2024-04-21T22:00:00Z",
-            "image": "https://assets.example.com/{transformation}/a",
+            "image": "https://assets.tmecosys.com/image/upload/{transformation}/img/recipe/soup",
             "totalTime": 1800,
             "objectID": "r100001",
             "descriptiveAssets": [
                 {
-                    "square": "https://assets.example.com/{transformation}/a"
+                    "square": "https://assets.tmecosys.com/image/upload/{transformation}/img/recipe/soup"
                 }
             ]
         },

@@ -4,7 +4,7 @@
             "id": "2026-12-21",
             "title": "2026-12-21",
             "dayKey": "2026-12-21",
-            "recipes": [{ "id": "r214846", "title": "Waffeln", "totalTime": "1500.0", "locale": "de" }],
+            "recipes": [{ "id": "r214846", "title": "Waffeln", "totalTime": "1500.0", "locale": "de", "assets": { "images": { "square": "https://assets.tmecosys.com/image/upload/{transformation}/img/recipe/waffles" } } }],
             "customerRecipeIds": ["01K2CTJ9Y1BABRG5MXK44CFZS4"],
             "author": "4a74c102-3ee6-4bcd-9227-2c403900b8de"
         },

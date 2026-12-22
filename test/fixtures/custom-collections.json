@@ -3,7 +3,7 @@
         {
             "id": "01JC1SRPRSW0SHE0AK8GCASABX",
             "title": "Weihnachten",
-            "chapters": [{ "title": "", "recipes": [{ "id": "r907016", "title": "Mini-Pavlova mit Orangen", "totalTime": "6600.0" }] }],
+            "chapters": [{ "title": "", "recipes": [{ "id": "r907016", "title": "Mini-Pavlova mit Orangen", "totalTime": "6600.0", "assets": { "images": { "square": "https://assets.tmecosys.com/image/upload/{transformation}/img/recipe/pavlova" } } }] }],
             "author": "4a74c102-3ee6-4bcd-9227-2c403900b8de"
         }
     ],

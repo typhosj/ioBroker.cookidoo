@@ -8,6 +8,7 @@
             "workStatus": "PRIVATE",
             "recipeContent": {
                 "name": "Vongole alla marinara",
+                "image": "https://assets.tmecosys.com/image/upload/{transformation}/img/recipe/clams",
                 "isBasedOn": "https://cookidoo.de/recipes/recipe/de-DE/r166987",
                 "author": "Test Cook",
                 "prepTime": 600,

@@ -499,7 +499,13 @@ describe('main', () => {
             await settle();
             expect(h.db.states.get('cookidoo.0.search.query')).to.deep.equal({ val: 'Kürbis & Suppe', ack: true });
             const hits = JSON.parse(String(h.val('search.results'))) as object[];
-            expect(hits[0]).to.deep.equal({ id: 'r100001', title: 'Kürbissuppe', totalTime: 1800, rating: 4.7 });
+            expect(hits[0]).to.deep.equal({
+                id: 'r100001',
+                title: 'Kürbissuppe',
+                totalTime: 1800,
+                rating: 4.7,
+                image: 'https://assets.tmecosys.com/image/upload/t_web_rdp_recipe_584x480/img/recipe/soup',
+            });
             // One request: a search changes nothing, so no area is read again.
             expect(h.requests.slice(before).map(r => r.url)).to.deep.equal([
                 'https://cookidoo.de/search/de-DE?query=K%C3%BCrbis+%26+Suppe&limit=20',
