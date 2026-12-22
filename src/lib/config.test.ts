@@ -1,4 +1,6 @@
 import { expect } from 'chai';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
 import { LOCALES } from './locales';
 import { findLocale, localeKey, normalizeConfig } from './config';
 
@@ -22,6 +24,13 @@ describe('config', () => {
         for (const l of LOCALES) {
             expect(l.origin).to.match(/^https:\/\/[a-z0-9.-]+$/);
         }
+    });
+
+    it('keeps the generated market files in step with their source', () => {
+        const tool = path.join(__dirname, '../../tools/locales.js');
+        const { status, stderr } = spawnSync(process.execPath, [tool, '--check'], { encoding: 'utf8' });
+        expect(stderr).to.equal('');
+        expect(status).to.equal(0);
     });
 
     it('finds a locale by key only', () => {

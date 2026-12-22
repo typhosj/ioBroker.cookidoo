@@ -118,7 +118,7 @@ export function nextBackoff(previousMs?: number): number {
  *
  * @param error anything thrown
  */
-export function cycleWide(error: unknown): unknown {
+export function markCycleWide(error: unknown): unknown {
     if (error instanceof CookidooError) {
         error.cycleWide = true;
     }
@@ -180,6 +180,12 @@ export class Latest {
 /** Runs asynchronous work one after another, in call order. */
 export class Serial {
     private tail: Promise<unknown> = Promise.resolve();
+    private open = 0;
+
+    /** Work waiting or running. */
+    public get size(): number {
+        return this.open;
+    }
 
     /**
      * Resolves or rejects with the result of `work`; a failure does not stop later work.
@@ -187,7 +193,8 @@ export class Serial {
      * @param work the work
      */
     public run<T>(work: () => Promise<T>): Promise<T> {
-        const result = this.tail.then(work);
+        this.open++;
+        const result = this.tail.then(work).finally(() => this.open--);
         this.tail = result.catch(() => undefined);
         return result;
     }

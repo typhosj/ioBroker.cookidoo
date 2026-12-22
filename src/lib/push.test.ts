@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events';
 import { mock } from 'node:test';
 import tls from 'node:tls';
 import { PushReceiver } from '@eneris/push-receiver';
+import libraryLog from '@eneris/push-receiver/dist/utils/logger';
 import { fixture } from '../../test/fakes';
 import {
     FIREBASE,
@@ -48,6 +49,7 @@ class FakeClient implements PushClient {
     public constructor(
         public readonly credentials: unknown,
         public readonly fail: (error: unknown) => void,
+        public readonly seen: string[] = [],
     ) {
         if (isCredentials(credentials)) {
             this.fcmToken = credentials.fcm.token;
@@ -92,8 +94,8 @@ function setup(
     const log: string[] = [];
     const debug: string[] = [];
     const channel = new PushChannel({
-        factory: (credentials, fail) => {
-            const c = new FakeClient(credentials, fail);
+        factory: (credentials, fail, seen) => {
+            const c = new FakeClient(credentials, fail, seen);
             c.connecting = connecting ?? c.connecting;
             clients.push(c);
             return c;
@@ -101,6 +103,7 @@ function setup(
         register: token => (log.push(`register ${token}`), Promise.resolve()),
         unregister: token => (log.push(`unregister ${token}`), Promise.resolve()),
         saveCredentials: json => log.push(`save ${(JSON.parse(json) as typeof CREDS).fcm.token}`),
+        saveSeen: () => undefined,
         onMessage: (_data, payload) => log.push(`message ${payload ? String(payload.state) : 'none'}`),
         onConnected: connected => log.push(`connected ${connected}`),
         log: { debug: m => debug.push(m) },
@@ -168,6 +171,45 @@ describe('push', () => {
         clients[0].send({ data: { unrelated: 'x' } }, 'P2');
         clients[0].send(null, 'P3');
         expect(log.slice(3)).to.deep.equal(['message RUNNING', 'message none', 'message none']);
+    });
+
+    it('remembers received messages over a restart', async () => {
+        const saved: string[][] = [];
+        const { channel, clients, log } = setup({ saveSeen: ids => saved.push(ids) });
+        await channel.start(CREDS, ['old', 7, '', 'x'.repeat(201), null]);
+        expect(clients[0].seen).to.deep.equal(['old']);
+        clients[0].send(fixture('push-flat.json'), 'old');
+        expect(log.filter(l => l.startsWith('message'))).to.have.length(0);
+        clients[0].send(fixture('push-flat.json'), 'new');
+        expect(log.filter(l => l.startsWith('message'))).to.have.length(1);
+        expect(saved).to.deep.equal([['old', 'new']]);
+        for (let i = 0; i < 100; i++) {
+            clients[0].send(fixture('push-flat.json'), `n${i}`);
+        }
+        expect(saved.at(-1)).to.have.length(100);
+        expect(saved.at(-1)).to.not.include('new');
+        await channel.start(CREDS, ['ignored, this run knows more']);
+        expect(clients[1].seen).to.deep.equal(saved.at(-1));
+    });
+
+    it('starts without stored message IDs when they are unusable', async () => {
+        for (const seen of [undefined, null, 'x', { 0: 'a' }, []]) {
+            const { channel, clients } = setup();
+            await channel.start(CREDS, seen);
+            expect(clients[0].seen).to.deep.equal([]);
+        }
+    });
+
+    it('keeps the library off the console', () => {
+        const calls = (['log', 'warn', 'error'] as const).map(level => mock.method(console, level, () => undefined));
+        try {
+            libraryLog.log('secret');
+            libraryLog.warn('secret');
+            libraryLog.error('secret');
+            expect(calls.map(c => c.mock.callCount())).to.deep.equal([0, 0, 0]);
+        } finally {
+            calls.forEach(c => c.mock.restore());
+        }
     });
 
     it('reuses stored credentials and re-registers a rotated token', async () => {

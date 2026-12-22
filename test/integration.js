@@ -57,7 +57,12 @@ function requests() {
         : [];
 }
 
-/** Body of the only request with this method and URL end. */
+/**
+ * Body of the only request with this method and URL end.
+ *
+ * @param method HTTP method
+ * @param urlEnd end of the URL
+ */
 function sent(method, urlEnd) {
     const hits = requests().filter(r => r.method === method && r.url.endsWith(urlEnd));
     expect(hits, `${method} ${urlEnd}`).to.have.length(1);
@@ -91,7 +96,13 @@ tests.integration(path.join(__dirname, '..'), {
             const sendTo = (name, message) =>
                 new Promise(resolve => harness.sendTo('cookidoo.0', name, message, resolve));
 
-            /** Resolves with the state once it satisfies `test`: now, or with a later change. */
+            /**
+             * Resolves with the state once it satisfies `test`: now, or with a later change.
+             *
+             * @param id state ID
+             * @param test condition on the state
+             * @param timeoutMs longest wait
+             */
             function waitFor(id, test, timeoutMs = 15_000) {
                 return new Promise((resolve, reject) => {
                     let last;
@@ -115,7 +126,11 @@ tests.integration(path.join(__dirname, '..'), {
                     getState(id).then(check, error => finish(reject, error));
                 });
             }
-            /** Resolves when the adapter has printed this warning; its output arrives apart from the states. */
+            /**
+             * Resolves when the adapter has printed this warning; its output arrives apart from the states.
+             *
+             * @param message text of the warning
+             */
             const waitForWarning = message =>
                 new Promise((resolve, reject) => {
                     const { stdout } = harness.adapterProcess;
@@ -179,7 +194,7 @@ tests.integration(path.join(__dirname, '..'), {
 
             beforeEach(function () {
                 // Above the 15 s of a single wait, so a failure names what was missing.
-                this.currentTest.timeout(60_000);
+                this.currentTest?.timeout(60_000);
             });
 
             afterEach(expectKnownRequests);

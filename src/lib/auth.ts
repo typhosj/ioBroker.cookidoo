@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Http, HttpRequest } from './http';
 import type { Locale } from './locales';
-import { CookidooError, cycleWide, isAuth, isRecord, nextBackoff, num, parseJson } from './util';
+import { CookidooError, markCycleWide, isAuth, isRecord, nextBackoff, num, parseJson } from './util';
 
 export const CIAM = 'https://ciam.prod.cookidoo.vorwerk-digital.com';
 /** Public OAuth2 client of the Cookidoo Android app (cookidoo-api docs/oauth-client.md). */
@@ -213,7 +213,7 @@ export class Auth implements TokenSource {
             if (isAuth(error)) {
                 this.rejection = error;
             }
-            throw cycleWide(error);
+            throw markCycleWide(error);
         }
     }
 

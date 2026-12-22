@@ -1,8 +1,9 @@
 import { expect } from 'chai';
+import { mock } from 'node:test';
 import { fakeFetch, type FakeReply, type Recorded, type Route } from '../../test/fakes';
 import { Api, RELS, normalizeHref, type Rel } from './api';
 import { Http } from './http';
-import { CookidooError } from './util';
+import { CookidooError, isOutage } from './util';
 
 const ORIGIN = 'https://cookidoo.de';
 const LOCALE = { country: 'de', language: 'de-DE', origin: ORIGIN };
@@ -125,6 +126,45 @@ describe('api', () => {
             .catch((e: unknown) => e);
         expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'parse');
         expect((error as Error).message).to.contain('pantry:home');
+    });
+
+    it('fails only the requests whose rel is missing, and looks for it again after an hour', async () => {
+        let published = false;
+        const { api, requests } = setup(
+            req =>
+                published && req.url.endsWith('/search/.well-known/home')
+                    ? { body: { _links: { 'search:home': { href: `${ORIGIN}/search/{lang}` } } } }
+                    : req.url === `${ORIGIN}/shopping/de-DE` || req.url.startsWith(`${ORIGIN}/search/de-DE`)
+                      ? { body: {} }
+                      : undefined,
+            'search:home',
+        );
+        const discoveries = (): number => requests.filter(r => r.url.includes('/.well-known/home')).length;
+        const search = (): Promise<unknown> => api.searchRecipes('x', 1).catch((e: unknown) => e);
+        mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+        try {
+            expect(await api.shoppingList()).to.deep.equal({});
+            const once = discoveries();
+            const error = await search();
+            expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'parse');
+            expect(isOutage(error)).to.equal(false);
+            published = true;
+            mock.timers.setTime(1_000_000 + 3_600_000 - 1);
+            expect(await search()).to.be.instanceOf(CookidooError);
+            expect(discoveries()).to.equal(once);
+            mock.timers.setTime(1_000_000 + 3_600_000);
+            expect(await search()).to.deep.equal({});
+            expect(discoveries()).to.equal(2 * once);
+        } finally {
+            mock.timers.reset();
+        }
+    });
+
+    it('takes a discovery without any known rel for an outage', async () => {
+        const { api } = setup(req => (req.url.includes('/.well-known/home') ? { body: { _links: {} } } : undefined));
+        const error = await api.shoppingList().catch((e: unknown) => e);
+        expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'parse');
+        expect(isOutage(error)).to.equal(true);
     });
 
     it('fails with a request error when a discovery document is unreachable, and retries later', async () => {

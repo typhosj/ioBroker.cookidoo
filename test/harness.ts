@@ -33,7 +33,7 @@ export class Database {
     public readonly objects = new Map<string, { type: string }>();
 }
 
-let nextStart: { native: object; db: Database };
+let nextStart: { native: object; db: Database; undeletable: string[] };
 
 /** The part of the ioBroker adapter class main.ts uses, in memory. */
 class StubAdapter extends EventEmitter {
@@ -45,6 +45,8 @@ class StubAdapter extends EventEmitter {
     public readonly writes: [string, unknown][] = [];
     public readonly answers: Record<string, unknown>[] = [];
     public readonly files: Record<string, string> = {};
+    /** Objects with common.dontDelete. */
+    public readonly undeletable = nextStart.undeletable;
     public stopping = false;
     public readonly log = Object.fromEntries(
         ['debug', 'info', 'warn', 'error'].map(level => [level, (m: string) => this.logs.push(`${level}: ${m}`)]),
@@ -95,7 +97,8 @@ class StubAdapter extends EventEmitter {
     }
     public delObjectAsync(id: string): Promise<void> {
         for (const key of [...this.db.objects.keys()]) {
-            if (key === this.id(id) || key.startsWith(`${this.id(id)}.`)) {
+            const hit = key === this.id(id) || key.startsWith(`${this.id(id)}.`);
+            if (hit && !this.undeletable.includes(key.slice(NAMESPACE.length + 1))) {
                 this.db.objects.delete(key);
                 this.db.states.delete(key);
             }
@@ -250,11 +253,15 @@ export class Harness {
         destroyed: boolean;
         /** Ends a pending connection attempt with a login at Google. */
         connect: () => void;
+        /** Message IDs the client was created with. */
+        seen: string[];
         /** The client gives up reconnecting. */
         fail: (error: unknown) => void;
     }[] = [];
     /** False: the connection to Google stays pending. */
     public google = true;
+    /** Objects that a deletion leaves in place. */
+    public undeletable: string[] = [];
     /** How often the unload callback was called. */
     public unloaded = 0;
 
@@ -281,18 +288,19 @@ export class Harness {
             setTimeout(() => controller.abort(new DOMException('timeout', 'TimeoutError')), ms);
             return controller.signal;
         });
-        mock.method(push, 'defaultFactory', (_credentials: unknown, fail: (error: unknown) => void) =>
-            this.client(fail),
+        mock.method(push, 'defaultFactory', (_credentials: unknown, fail: (error: unknown) => void, seen: string[]) =>
+            this.client(fail, seen),
         );
     }
 
-    private client(fail: (error: unknown) => void): PushClient {
+    private client(fail: (error: unknown) => void, seen: string[]): PushClient {
         const events: Record<string, () => void> = {};
         const client = {
             message: (): void => undefined,
             events,
             destroyed: false,
             connect: (): void => undefined,
+            seen,
             fail,
         };
         this.clients.push(client);
@@ -323,7 +331,7 @@ export class Harness {
      * @param wait false: return before any asynchronous work ran
      */
     public async start(wait = true): Promise<this> {
-        nextStart = { native: { ...NATIVE, ...this.native }, db: this.db };
+        nextStart = { native: { ...NATIVE, ...this.native }, db: this.db, undeletable: this.undeletable };
         this.adapter = createAdapter();
         this.adapter.emit('ready');
         if (wait) {

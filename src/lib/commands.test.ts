@@ -5,15 +5,13 @@ import {
     COMMANDS,
     CommandError,
     CommandQueue,
-    addDays,
     areaOf,
+    commandOfState,
     findItem,
     isCommand,
-    localDay,
     messageFromState,
     parseCollection,
     parseCommand,
-    parseDay,
     parseRecipe,
     runCommand,
 } from './commands';
@@ -27,10 +25,14 @@ const ULID = '01K2CTJ9Y1BABRG5MXK44CFZS4';
 describe('commands', () => {
     it('knows exactly the command states', () => {
         const writable = AREAS.flatMap(area => AREA_STATES[area]).filter(def => def.write);
-        // The search is written to search.query, main.ts maps it.
         expect([...COMMANDS].sort()).to.deep.equal([...writable.map(def => def.id), 'search.recipes'].sort());
         expect(isCommand('shoppingList.addItem')).to.equal(true);
         expect(isCommand('shoppingList.json')).to.equal(false);
+        expect(isCommand('toString')).to.equal(false);
+        expect(writable.map(def => commandOfState(def.id))).to.deep.equal(writable.map(def => def.id));
+        expect(commandOfState('search.query')).to.equal('search.recipes');
+        expect(commandOfState('search.recipes')).to.equal(undefined);
+        expect(commandOfState('shoppingList.json')).to.equal(undefined);
         expect(areaOf('calendar.addRecipe')).to.equal('calendar');
         expect(areaOf('search.recipes')).to.equal(undefined);
     });
@@ -68,18 +70,6 @@ describe('commands', () => {
         expect(parseCollection('01JC1SRPRSW0SHE0AK8GCASABX')).to.equal('01JC1SRPRSW0SHE0AK8GCASABX');
         expect(parseCollection('col')).to.equal(undefined);
         expect(parseCollection('r907016')).to.equal(undefined);
-    });
-
-    it('handles days', () => {
-        expect(localDay(new Date(2026, 11, 21, 23, 59).getTime())).to.equal('2026-12-21');
-        expect(addDays('2026-12-28', 7)).to.equal('2027-01-04');
-        expect(parseDay('2026-11-21', TODAY)).to.equal('2026-11-21'); // −30
-        expect(parseDay('2026-11-20', TODAY)).to.equal(undefined); // −31
-        expect(parseDay('2027-12-21', TODAY)).to.equal('2027-12-21'); // +365
-        expect(parseDay('2027-12-22', TODAY)).to.equal(undefined); // +366
-        expect(parseDay('2026-02-30', TODAY)).to.equal(undefined);
-        expect(parseDay('24.12.2026', TODAY)).to.equal(undefined);
-        expect(parseDay(20261224, TODAY)).to.equal(undefined);
     });
 
     it('finds items by ID or name', () => {

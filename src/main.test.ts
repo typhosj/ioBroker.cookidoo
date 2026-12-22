@@ -103,6 +103,84 @@ describe('main', () => {
             expect(blocked()).to.equal(2);
         });
 
+        it('ignores a push that is delivered again after a restart', async () => {
+            const h = await new Harness().start();
+            h.clients[0].message(cookingPush('P1'));
+            await settle();
+            await h.stop();
+            const again = await new Harness({}, h.db).start();
+            expect(again.clients[0].seen).to.deep.equal(['P1']);
+            again.clients[0].message(cookingPush('P1'));
+            await settle();
+            expect(again.val(`${APPLIANCE}.status`)).to.equal('stale');
+            again.clients[0].message(cookingPush('P2'));
+            await settle();
+            expect(again.val(`${APPLIANCE}.status`)).to.equal('running');
+        });
+
+        it('starts with a damaged list of received pushes', async () => {
+            const h = await new Harness().start();
+            await h.stop();
+            h.db.states.set('cookidoo.0.session.receivedPushes', { val: '{broken', ack: true });
+            const again = await new Harness({}, h.db).start();
+            expect(again.clients[0].seen).to.deep.equal([]);
+            expect(again.problems).to.deep.equal([]);
+        });
+
+        it('creates at most 20 appliances, also over a restart', async () => {
+            const h = await new Harness().start();
+            const from = (n: number): ReturnType<typeof cookingPush> => {
+                const push = cookingPush(`N${n}`);
+                (push.message as { data: Record<string, unknown> }).data.deviceId = String(n)
+                    .padStart(12, '0')
+                    .padEnd(64, 'a');
+                return push;
+            };
+            const devices = (run: Harness): number =>
+                [...run.db.objects.values()].filter(o => o.type === 'device').length;
+            for (let n = 1; n <= 19; n++) {
+                h.clients[0].message(from(n));
+            }
+            await settle();
+            expect(devices(h)).to.equal(20);
+            expect(h.problems).to.deep.equal([]);
+            h.clients[0].message(from(20));
+            h.clients[0].message(from(21));
+            await settle();
+            expect(devices(h)).to.equal(20);
+            expect(h.problems).to.have.length(1);
+            await h.stop();
+            const again = await new Harness({}, h.db).start();
+            again.clients[0].message(from(22));
+            again.clients[0].message({ ...from(1), persistentId: 'later' });
+            await settle();
+            expect(devices(again)).to.equal(20);
+            expect(again.val('appliances.000000000001.status')).to.equal('running');
+        });
+
+        it('drops pushes while too many live updates wait', async () => {
+            const h = await new Harness().start();
+            for (let n = 0; n < 500; n++) {
+                h.clients[0].message(cookingPush(`N${n}`));
+            }
+            const dropped = (): number => h.adapter.logs.filter(l => l.includes('too many live updates')).length;
+            expect(dropped()).to.equal(400);
+            await settle();
+            h.clients[0].message(cookingPush('after'));
+            expect(dropped()).to.equal(400);
+        });
+
+        it('warns when two appliances share an object ID, without naming the whole ID', async () => {
+            const h = await new Harness().start();
+            const other = cookingPush();
+            const deviceId = `22e920b2d618${'0'.repeat(52)}`;
+            (other.message as { data: Record<string, unknown> }).data.deviceId = deviceId;
+            h.clients[0].message(other);
+            await settle();
+            expect(h.problems).to.have.length(1);
+            expect(h.problems[0]).to.contain('22e920b2d618,').and.not.contain(deviceId);
+        });
+
         it('backs off for 1, 2, 5 and 15 minutes and starts over after a success', async () => {
             const h = new Harness();
             const down = on({ '/shopping/de-DE': { status: 503 } });
@@ -169,6 +247,50 @@ describe('main', () => {
             expect(h.val('info.connection')).to.equal(true);
             expect(h.val('recipes.count')).to.equal(1);
             expect(h.problems).to.have.length(1);
+        });
+
+        it('keeps the old values when Cookidoo renames a nested list', async () => {
+            const h = await new Harness().start();
+            const [json, week, custom] = ['shoppingList.json', 'calendar.week', 'collections.custom'].map(id =>
+                h.val(id),
+            );
+            const renamed = (name: string, from: string): FakeReply => ({
+                body: JSON.parse(JSON.stringify(fixture(name)).replaceAll(`"${from}"`, '"renamed"')) as object,
+            });
+            h.intercept = on({
+                '/shopping/de-DE': renamed('shopping.json', 'recipeIngredientGroups'),
+                '/api/my-week/': renamed('week.json', 'recipes'),
+                '/api/custom-list': renamed('custom-collections.json', 'chapters'),
+            });
+            await h.advance(10 * MINUTE);
+            expect(h.val('shoppingList.json')).to.equal(json);
+            expect(h.val('shoppingList.count')).to.equal(6);
+            expect(h.val('calendar.week')).to.equal(week);
+            expect(h.val('collections.custom')).to.equal(custom);
+            expect(h.val('info.connection')).to.equal(true);
+            expect(h.problems).to.have.length(3);
+        });
+
+        it('keeps everything else running when one link is no longer published', async () => {
+            const h = new Harness();
+            h.intercept = on({ '/search/.well-known/home': { body: { _links: {} } } });
+            await h.start();
+            expect(h.problems).to.deep.equal([]);
+            expect(h.val('info.connection')).to.equal(true);
+            expect(h.val('shoppingList.count')).to.equal(6);
+            h.send('search.recipes', { query: 'x' });
+            await settle();
+            expect(h.answers).to.deep.equal([{ ok: false, error: 'Cookidoo no longer publishes search:home' }]);
+            expect(h.val('info.connection')).to.equal(true);
+        });
+
+        it('reads 20 pages of collections and says how many are left out', async () => {
+            const h = new Harness();
+            const first = fixture('custom-collections.json') as object;
+            h.intercept = on({ '/api/custom-list': { body: { ...first, page: { totalPages: 45 } } } });
+            await h.start();
+            expect(h.count('GET', '/api/custom-list')).to.equal(20);
+            expect(h.adapter.logs).to.include('debug: Collections: 25 pages beyond the first 20 left out.');
         });
 
         it('loads the account after the lists and gives up only the account on a 403', async () => {
@@ -677,6 +799,27 @@ describe('main', () => {
             await h.stop();
             expect(h.count('DELETE', '/device-token')).to.equal(1);
             expect(h.count('POST', '/login-srv/login')).to.equal(logins);
+        });
+    });
+
+    describe('settings', () => {
+        it('says that it stays idle when the settings are incomplete', async () => {
+            const h = await new Harness({ email: '', password: '' }).start();
+            expect(h.problems).to.have.length(2);
+            h.problems.forEach(p => expect(p).to.contain('The adapter stays idle until the settings change.'));
+            expect(h.requests).to.have.length(0);
+        });
+
+        it('reports a removed area only when it is gone', async () => {
+            const first = await new Harness().start();
+            await first.stop();
+            const h = new Harness({ recipes: false, collections: false }, first.db);
+            h.undeletable = ['recipes'];
+            await h.start();
+            expect(h.adapter.logs).to.include('info: Removed collections: switched off in the instance settings.');
+            expect(h.adapter.logs.filter(l => l.includes('Removed recipes'))).to.have.length(0);
+            expect(h.problems).to.have.length(1);
+            expect(h.problems[0]).to.contain('recipes is switched off but could not be removed');
         });
     });
 });

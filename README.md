@@ -71,7 +71,7 @@ If Cookidoo refuses only one list (error 403), that list keeps its last values, 
 | `collections.custom`, `.managed` | Your own collections, and the Vorwerk collections you added |
 | `search.results` | Recipes found by the last search written to `search.query` |
 
-`<id>` is the first 12 characters of the appliance's remote monitoring ID. An appliance appears when Cookidoo lists it for remote monitoring or when its first message arrives.
+`<id>` is the first 12 characters of the appliance's remote monitoring ID. An appliance appears when Cookidoo lists it for remote monitoring or when its first message arrives; at most 20 are created.
 
 `status` becomes `stale`, and `active` becomes `false`, when an expected message did not arrive in time or when the adapter was restarted while something was cooking. The next message corrects it.
 
@@ -79,7 +79,7 @@ If Cookidoo refuses only one list (error 403), that list keeps its last values, 
 
 If the push service cannot be reached, the log shows one warning. Then check whether your firewall blocks outgoing TCP port 5228 to `mtalk.google.com`.
 
-The states below `session` hold the encrypted login and push registration. The adapter writes them; do not change them.
+The states below `session` hold the encrypted login and push registration and the IDs of the last received pushes. The adapter writes them; do not change them.
 
 ### JSON formats
 

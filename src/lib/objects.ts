@@ -53,6 +53,7 @@ export const PUSH_STATE: StateDef = ro('info.pushConnected', 'Receiving live coo
 export const SESSION_STATES: readonly StateDef[] = [
     ro('session.refreshToken', 'Login (encrypted)', 'string', 'text'),
     ro('session.fcmCredentials', 'Push registration (encrypted)', 'string', 'text'),
+    ro('session.receivedPushes', 'IDs of the last received pushes', 'string', 'json'),
     ro('session.mobileAppId', 'Installation ID sent to Cookidoo', 'string', 'text'),
 ];
 

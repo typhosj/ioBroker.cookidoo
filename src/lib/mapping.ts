@@ -1,3 +1,4 @@
+import { DAY } from './days';
 import { CookidooError, isRecord, num, str } from './util';
 
 export const MAX_ENTRIES = 500;
@@ -59,6 +60,43 @@ function requireUsable(entries: unknown[], usable: number, what: string): void {
     }
 }
 
+/**
+ * Reads the lists nested in the entries of one answer. One that has entries but none usable is malformed, like
+ * an outer list. One that is missing or no list only empties its own entry, unless that is so in every entry:
+ * then Cookidoo changed the format, and the old states stay.
+ */
+class NestedLists {
+    private asked = 0;
+    private readable = 0;
+
+    /** @param what list name for the error */
+    public constructor(private readonly what: string) {}
+
+    /**
+     * The usable entries of one nested list.
+     *
+     * @param value untrusted list
+     * @param parse one entry, undefined when it is unusable
+     */
+    public read<T>(value: unknown, parse: (entry: unknown) => T | undefined): T[] {
+        this.asked++;
+        if (!Array.isArray(value)) {
+            return [];
+        }
+        this.readable++;
+        const entries = value.map(parse).filter(entry => entry !== undefined);
+        requireUsable(value, entries.length, this.what);
+        return entries;
+    }
+
+    /** Throws when none of the lists was readable. Call it after the last `read`. */
+    public check(): void {
+        if (this.asked && !this.readable) {
+            throw new CookidooError('parse', `${this.what} are missing`);
+        }
+    }
+}
+
 // ---- shopping list
 
 /** One line of the shopping list. */
@@ -105,6 +143,29 @@ function quantity(value: unknown): number | null {
 }
 
 /**
+ * One ingredient of a recipe on the shopping list; undefined without ID or name.
+ *
+ * @param g untrusted entry of `recipeIngredientGroups`
+ * @param recipeId its recipe
+ */
+function ingredient(g: unknown, recipeId: string): ShoppingItem | undefined {
+    const id = isRecord(g) ? str(g.id) : null;
+    const name = isRecord(g) ? str(g.ingredientNotation) : null;
+    if (!isRecord(g) || !id || !name) {
+        return undefined;
+    }
+    return {
+        id,
+        name,
+        quantity: quantity(g.quantity),
+        unit: str(g.unitNotation, 50),
+        checked: g.isOwned === true,
+        kind: 'ingredient',
+        recipeId,
+    };
+}
+
+/**
  * The shopping list: ingredients of the listed recipes, then the additional items.
  *
  * @param raw answer of `pantry:home`
@@ -117,6 +178,7 @@ export function parseShopping(raw: unknown): Shopping {
         [list(root.recipes, 'shopping list recipes'), false],
         [root.customerRecipes === undefined ? [] : list(root.customerRecipes, 'shopping list own recipes'), true],
     ];
+    const ingredients = new NestedLists('ingredients of the shopping list');
     for (const [entries, custom] of groups) {
         const before = recipes.length;
         for (const entry of entries) {
@@ -128,29 +190,13 @@ export function parseShopping(raw: unknown): Shopping {
                 continue;
             }
             recipes.push({ id, ulid: str(entry.ulid), title: str(entry.title) ?? id, custom });
-            for (const g of Array.isArray(entry.recipeIngredientGroups) ? entry.recipeIngredientGroups : []) {
-                if (!isRecord(g)) {
-                    continue;
-                }
-                const itemId = str(g.id);
-                const name = str(g.ingredientNotation);
-                if (itemId && name) {
-                    items.push({
-                        id: itemId,
-                        name,
-                        quantity: quantity(g.quantity),
-                        unit: str(g.unitNotation, 50),
-                        checked: g.isOwned === true,
-                        kind: 'ingredient',
-                        recipeId: id,
-                    });
-                }
-            }
+            items.push(...ingredients.read(entry.recipeIngredientGroups, g => ingredient(g, id)));
         }
         requireUsable(entries, recipes.length - before, 'shopping list recipes');
     }
+    ingredients.check();
     const additional = list(root.additionalItems, 'additional items');
-    const ingredients = items.length;
+    const before = items.length;
     for (const entry of additional) {
         if (!isRecord(entry)) {
             continue;
@@ -169,7 +215,7 @@ export function parseShopping(raw: unknown): Shopping {
             });
         }
     }
-    requireUsable(additional, items.length - ingredients, 'additional items');
+    requireUsable(additional, items.length - before, 'additional items');
     return { items, recipes };
 }
 
@@ -315,7 +361,19 @@ export interface DayPlan {
     recipes: PlanRecipe[];
 }
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+/**
+ * One Cookidoo recipe of a day; undefined without ID.
+ *
+ * @param r untrusted entry of `recipes`
+ */
+function planRecipe(r: unknown): PlanRecipe | undefined {
+    const id = isRecord(r) ? str(r.id) : null;
+    if (!isRecord(r) || !id) {
+        return undefined;
+    }
+    const time = num(r.totalTime);
+    return { id, title: str(r.title), totalTime: time === null ? null : Math.round(time), custom: false };
+}
 
 /**
  * Days of one `my-week` answer. Own recipes come only as IDs; their titles come from `own`.
@@ -328,6 +386,7 @@ export function parseWeek(raw: unknown, own: ReadonlyMap<string, OwnRecipe>, onD
     const root = object(raw, 'week plan');
     const days: DayPlan[] = [];
     const entries = list(root.myDays, 'week plan days');
+    const planned = new NestedLists('recipes of the week plan');
     for (const day of entries) {
         if (!isRecord(day)) {
             continue;
@@ -336,34 +395,22 @@ export function parseWeek(raw: unknown, own: ReadonlyMap<string, OwnRecipe>, onD
         if (!date || !DAY.test(date)) {
             continue;
         }
-        const recipes: PlanRecipe[] = [];
-        for (const r of Array.isArray(day.recipes) ? day.recipes : []) {
-            const id = isRecord(r) ? str(r.id) : null;
-            if (isRecord(r) && id) {
-                const time = num(r.totalTime);
-                recipes.push({
-                    id,
-                    title: str(r.title),
-                    totalTime: time === null ? null : Math.round(time),
-                    custom: false,
-                });
-            }
-        }
-        for (const id of Array.isArray(day.customerRecipeIds) ? day.customerRecipeIds : []) {
-            const ownId = str(id);
-            if (ownId) {
-                const recipe = own.get(ownId);
-                recipes.push({
-                    id: ownId,
-                    title: recipe?.title ?? null,
-                    totalTime: recipe?.totalTime ?? null,
-                    custom: true,
-                });
-            }
-        }
+        const ownIds = Array.isArray(day.customerRecipeIds) ? day.customerRecipeIds : [];
+        const ownRecipes = ownIds.flatMap((value): PlanRecipe[] => {
+            const id = str(value);
+            const recipe = id ? own.get(id) : undefined;
+            return id ? [{ id, title: recipe?.title ?? null, totalTime: recipe?.totalTime ?? null, custom: true }] : [];
+        });
+        requireUsable(ownIds, ownRecipes.length, 'own recipes of the week plan');
+        // A day with own recipes only may come without the other list.
+        const recipes =
+            day.recipes === undefined && ownRecipes.length
+                ? ownRecipes
+                : [...planned.read(day.recipes, planRecipe), ...ownRecipes];
         days.push({ date, recipes: cap(recipes, onDrop) });
     }
     requireUsable(entries, days.length, 'week plan days');
+    planned.check();
     return days;
 }
 
@@ -398,6 +445,9 @@ export function calendarValues(days: DayPlan[], today: string, onDrop?: OnDrop):
 
 // ---- collections
 
+/** Own collections or subscribed Vorwerk collections. */
+export type CollectionKind = 'custom' | 'managed';
+
 /** A recipe collection. */
 export interface Collection {
     /** Collection ID */
@@ -429,10 +479,12 @@ export function parseCollections(
     raw: unknown,
     key: 'customlists' | 'managedlists',
     onDrop?: OnDrop,
-): { collections: Collection[]; totalPages: number } {
+): { collections: Collection[]; totalPages: number | null } {
     const root = object(raw, 'collections');
     const collections: Collection[] = [];
     const entries = list(root[key], key);
+    const chapterLists = new NestedLists(`chapters of ${key}`);
+    const recipeLists = new NestedLists(`recipes of ${key}`);
     for (const entry of entries) {
         if (!isRecord(entry)) {
             continue;
@@ -441,23 +493,64 @@ export function parseCollections(
         if (!id) {
             continue;
         }
-        const chapters = cap((Array.isArray(entry.chapters) ? entry.chapters : []).filter(isRecord), onDrop).map(
-            chapter => ({
-                title: str(chapter.title) ?? '',
-                recipes: cap(
-                    (Array.isArray(chapter.recipes) ? chapter.recipes : []).filter(isRecord).flatMap(r => {
-                        const recipeId = str(r.id);
-                        return recipeId ? [{ id: recipeId, title: str(r.title) ?? recipeId }] : [];
-                    }),
-                    onDrop,
-                ),
-            }),
-        );
+        const chapters = cap(
+            chapterLists.read(entry.chapters, chapter => (isRecord(chapter) ? chapter : undefined)),
+            onDrop,
+        ).map(chapter => ({
+            title: str(chapter.title) ?? '',
+            recipes: cap(
+                recipeLists.read(chapter.recipes, r => {
+                    const recipeId = isRecord(r) ? str(r.id) : null;
+                    return isRecord(r) && recipeId ? { id: recipeId, title: str(r.title) ?? recipeId } : undefined;
+                }),
+                onDrop,
+            ),
+        }));
         collections.push({ id, title: str(entry.title) ?? id, chapters });
     }
     requireUsable(entries, collections.length, key);
+    chapterLists.check();
+    recipeLists.check();
     const pages = isRecord(root.page) ? num(root.page.totalPages) : null;
-    return { collections, totalPages: Math.min(MAX_PAGES, Math.max(1, Math.floor(pages ?? 1))) };
+    return { collections, totalPages: pages === null ? null : Math.max(1, Math.floor(pages)) };
+}
+
+/**
+ * How many pages of a collection list to read, at most MAX_PAGES. Without a page count nobody knows whether
+ * the list is complete, so that is a malformed answer unless the list is empty.
+ *
+ * @param first the parsed first page
+ * @param first.collections its collections
+ * @param first.totalPages its page count
+ * @param key list name for the error
+ * @param onDrop called with the number of pages left out
+ */
+export function pagesToRead(
+    first: { collections: Collection[]; totalPages: number | null },
+    key: string,
+    onDrop?: OnDrop,
+): number {
+    if (first.totalPages === null && first.collections.length) {
+        throw new CookidooError('parse', `${key} has no page count`);
+    }
+    const pages = first.totalPages ?? 1;
+    if (pages > MAX_PAGES) {
+        onDrop?.(pages - MAX_PAGES);
+    }
+    return Math.min(MAX_PAGES, pages);
+}
+
+/**
+ * State values of the collections channel.
+ *
+ * @param lists own and Vorwerk collections of all pages
+ * @param onDrop called for each list cut to MAX_ENTRIES
+ */
+export function collectionsValues(lists: Record<CollectionKind, Collection[]>, onDrop?: OnDrop): Values {
+    return {
+        custom: JSON.stringify(cap(lists.custom, onDrop)),
+        managed: JSON.stringify(cap(lists.managed, onDrop)),
+    };
 }
 
 // ---- account

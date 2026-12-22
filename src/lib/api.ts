@@ -1,7 +1,8 @@
 import { BROWSER_UA, type TokenSource } from './auth';
 import type { Http } from './http';
 import type { Locale } from './locales';
-import { CookidooError, cycleWide, isRecord, parseJson } from './util';
+import type { CollectionKind } from './mapping';
+import { CookidooError, markCycleWide, isRecord, parseJson } from './util';
 
 /** rel → [service, our path template]; resolved from `<origin>/<service>/.well-known/home`. */
 export const RELS = {
@@ -43,6 +44,12 @@ const CUSTOM_RECIPES_ACCEPT = 'application/vnd.vorwerk.customer-recipe.full+json
 const CUSTOM_LIST_ACCEPT = 'application/vnd.vorwerk.organize.custom-list.mobile+json';
 const MANAGED_LIST_ACCEPT = 'application/vnd.vorwerk.organize.managed-list.mobile+json';
 const HAL_ACCEPT = 'application/vnd.vorwerk.tmde2.rhd.mobile.hal+json, application/hal+json';
+const COLLECTION_LISTS = {
+    custom: ['organize:api-custom-list', CUSTOM_LIST_ACCEPT],
+    managed: ['organize:api-managed-list', MANAGED_LIST_ACCEPT],
+} as const;
+/** How long a missing link is taken as missing before the endpoints are discovered again. */
+const REDISCOVER_MS = 3_600_000;
 const RMI_API_VERSION = '2026-06-01';
 /** Besides the market's own origin, only hosts of Vorwerk's own domain get the bearer token (seen live: de.tmmobile). */
 const TOKEN_HOSTS = '.vorwerk-digital.com';
@@ -97,6 +104,16 @@ function halLinks(doc: unknown): Record<string, string> {
     return result;
 }
 
+/** Result of the endpoint discovery. */
+interface Endpoints {
+    /** Usable links */
+    paths: Map<Rel, string>;
+    /** Why each other link cannot be used */
+    problems: Map<Rel, string>;
+    /** Time of the discovery, epoch ms */
+    at: number;
+}
+
 interface CallOptions {
     json?: unknown;
     accept?: string;
@@ -107,7 +124,7 @@ interface CallOptions {
 
 /** Cookidoo endpoints. Every method returns the parsed JSON answer (or undefined for an empty one). */
 export class Api {
-    private paths: Promise<Map<Rel, string>> | undefined;
+    private endpoints: Promise<Endpoints> | undefined;
     private rmi: Promise<Record<RmiRel, string>> | undefined;
 
     /**
@@ -158,20 +175,9 @@ export class Api {
      * @param kind which list
      * @param page page number from 0
      */
-    public collections(kind: 'custom' | 'managed', page: number): Promise<unknown> {
-        return kind === 'custom'
-            ? this.rel(
-                  'GET',
-                  'organize:api-custom-list',
-                  {},
-                  { accept: CUSTOM_LIST_ACCEPT, query: { page: String(page) } },
-              )
-            : this.rel(
-                  'GET',
-                  'organize:api-managed-list',
-                  {},
-                  { accept: MANAGED_LIST_ACCEPT, query: { page: String(page) } },
-              );
+    public collections(kind: CollectionKind, page: number): Promise<unknown> {
+        const [rel, accept] = COLLECTION_LISTS[kind];
+        return this.rel('GET', rel, {}, { accept, query: { page: String(page) } });
     }
 
     /**
@@ -433,9 +439,17 @@ export class Api {
      * @param vars template values
      */
     private async path(rel: Rel, vars: Record<string, string>): Promise<string> {
-        const template = (await this.resolvedPaths()).get(rel);
+        const cached = this.discovered();
+        let found = await cached;
+        if (!found.paths.has(rel) && Date.now() - found.at >= REDISCOVER_MS) {
+            if (this.endpoints === cached) {
+                this.endpoints = undefined;
+            }
+            found = await this.discovered();
+        }
+        const template = found.paths.get(rel);
         if (!template) {
-            throw new CookidooError('parse', `no path for ${rel}`);
+            throw new CookidooError('parse', found.problems.get(rel) ?? `no path for ${rel}`);
         }
         const values: Record<string, string> = { language: this.locale.language, ...vars };
         return template.replace(TOKEN, (_match, slash: string, name: string) => {
@@ -448,16 +462,16 @@ export class Api {
     }
 
     /** Discovery result, cached; a failure is not cached and affects every call. */
-    private resolvedPaths(): Promise<Map<Rel, string>> {
-        this.paths ??= this.resolve().catch((error: unknown) => {
-            this.paths = undefined;
-            throw cycleWide(error);
+    private discovered(): Promise<Endpoints> {
+        this.endpoints ??= this.discover().catch((error: unknown) => {
+            this.endpoints = undefined;
+            throw markCycleWide(error);
         });
-        return this.paths;
+        return this.endpoints;
     }
 
-    /** Reads the discovery documents of all services. */
-    private async resolve(): Promise<Map<Rel, string>> {
+    /** Reads the discovery documents of all services. A missing link fails only the requests that need it. */
+    private async discover(): Promise<Endpoints> {
         const links = new Map<string, Record<string, string>>();
         // One after another: eight requests once per run, no burst towards Cloudflare.
         for (const service of new Set(Object.values(RELS).map(([s]) => s))) {
@@ -470,18 +484,23 @@ export class Api {
             links.set(service, halLinks(parseJson(r.text, `endpoint discovery for ${service}`)));
         }
         const paths = new Map<Rel, string>();
+        const problems = new Map<Rel, string>();
         for (const [rel, [service, template]] of Object.entries(RELS) as [Rel, readonly [string, string]][]) {
             const href = links.get(service)?.[rel];
-            if (!href) {
-                throw new CookidooError('parse', `Cookidoo no longer publishes ${rel}`);
+            const path = href && normalizeHref(href, template);
+            if (path) {
+                paths.set(rel, path);
+            } else {
+                problems.set(
+                    rel,
+                    href ? `Cookidoo changed the shape of ${rel}` : `Cookidoo no longer publishes ${rel}`,
+                );
             }
-            const path = normalizeHref(href, template);
-            if (!path) {
-                throw new CookidooError('parse', `Cookidoo changed the shape of ${rel}`);
-            }
-            paths.set(rel, path);
         }
-        return paths;
+        if (!paths.size) {
+            throw new CookidooError('parse', 'endpoint discovery found no known link');
+        }
+        return { paths, problems, at: Date.now() };
     }
 
     /**

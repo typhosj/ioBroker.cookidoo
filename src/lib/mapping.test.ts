@@ -2,12 +2,14 @@ import { expect } from 'chai';
 import { fixture } from '../../test/fakes';
 import {
     MAX_ENTRIES,
+    MAX_PAGES,
     MAX_TEXT_STATE,
     calendarValues,
     cap,
     createdId,
     cutText,
     mergeWeeks,
+    pagesToRead,
     parseCollections,
     parseModels,
     parseMonitored,
@@ -103,10 +105,14 @@ describe('mapping', () => {
         expect(() => parseShopping({})).to.throw(CookidooError);
         expect(() => parseShopping([])).to.throw(CookidooError);
         const s = parseShopping({
-            recipes: [null, { title: 'no id' }, { id: 'r1', recipeIngredientGroups: [{ id: 'x' }, 'bad'] }],
+            recipes: [
+                null,
+                { title: 'no id' },
+                { id: 'r1', recipeIngredientGroups: [{ id: 'x' }, 'bad', { id: 'i', ingredientNotation: 'Mehl' }] },
+            ],
             additionalItems: [{ id: 'a' }, { name: 'b' }, { id: 'c', name: 'ok' }],
         });
-        expect(s.items.map(i => i.id)).to.deep.equal(['c']);
+        expect(s.items.map(i => i.id)).to.deep.equal(['i', 'c']);
         expect(s.recipes).to.deep.equal([{ id: 'r1', ulid: null, title: 'r1', custom: false }]);
     });
 
@@ -144,7 +150,7 @@ describe('mapping', () => {
         expect(parseWeek(fixture('week.json'), new Map())[0].recipes[1].title).to.equal(null);
         expect(() => parseWeek({}, own)).to.throw(CookidooError);
         expect(
-            parseWeek({ myDays: [{ dayKey: '21.12.2026' }, { dayKey: '2026-12-22', recipes: 'x' }] }, own),
+            parseWeek({ myDays: [{ dayKey: '21.12.2026' }, { dayKey: '2026-12-22', recipes: [] }] }, own),
         ).to.deep.equal([{ date: '2026-12-22', recipes: [] }]);
     });
 
@@ -179,7 +185,7 @@ describe('mapping', () => {
         expect(() => parseOwnRecipes({ meta: {} })).to.throw(CookidooError);
     });
 
-    it('reads collections and bounds the page count', () => {
+    it('reads collections and the page count', () => {
         const custom = parseCollections(fixture('custom-collections.json'), 'customlists');
         expect(custom.collections[0]).to.deep.equal({
             id: '01JC1SRPRSW0SHE0AK8GCASABX',
@@ -188,9 +194,9 @@ describe('mapping', () => {
         });
         expect(custom.totalPages).to.equal(1);
         expect(parseCollections({ managedlists: [], page: { totalPages: 99 } }, 'managedlists').totalPages).to.equal(
-            20,
+            99,
         );
-        expect(parseCollections({ managedlists: [] }, 'managedlists').totalPages).to.equal(1);
+        expect(parseCollections({ managedlists: [] }, 'managedlists').totalPages).to.equal(null);
         expect(() => parseCollections({}, 'customlists')).to.throw(CookidooError);
     });
 
@@ -252,7 +258,7 @@ describe('mapping', () => {
                 onDrop,
             ).collections[0].chapters[0].recipes;
             const chapters = parseCollections(
-                { customlists: [{ id: 'c', chapters: many.map(() => ({})) }] },
+                { customlists: [{ id: 'c', chapters: many.map(() => ({ recipes: [] })) }] },
                 'customlists',
                 onDrop,
             ).collections[0].chapters;
@@ -302,7 +308,7 @@ describe('mapping', () => {
             { id: 'd', title: 'd', chapters: [] },
         ]);
         const pages = (totalPages: unknown): number =>
-            parseCollections({ customlists: [], page: { totalPages } }, 'customlists').totalPages;
+            pagesToRead(parseCollections({ customlists: [], page: { totalPages } }, 'customlists'), 'customlists');
         expect([0, -3, 2.7, 'many', null].map(pages)).to.deep.equal([1, 1, 2, 1, 1]);
     });
 
@@ -333,19 +339,29 @@ describe('mapping', () => {
         [
             'shopping recipes',
             e => parseShopping({ recipes: e, additionalItems: [] }).recipes,
-            { id: 'r' },
+            { id: 'r', recipeIngredientGroups: [] },
             { title: 'x' },
         ],
         [
             'own shopping recipes',
             e => parseShopping({ recipes: [], customerRecipes: e, additionalItems: [] }).recipes,
-            { id: 'r' },
+            { id: 'r', recipeIngredientGroups: [] },
             null,
         ],
         ['additional items', e => parseShopping({ recipes: [], additionalItems: e }).items, item, { id: 'a' }],
         ['own recipes', e => parseOwnRecipes({ items: e }), { recipeId: 'r', recipeContent: {} }, { recipeId: 'r' }],
-        ['collections', e => parseCollections({ customlists: e }, 'customlists').collections, { id: 'c' }, {}],
-        ['week days', e => parseWeek({ myDays: e }, new Map()), { dayKey: '2026-12-22' }, { dayKey: 'today' }],
+        [
+            'collections',
+            e => parseCollections({ customlists: e }, 'customlists').collections,
+            { id: 'c', chapters: [] },
+            {},
+        ],
+        [
+            'week days',
+            e => parseWeek({ myDays: e }, new Map()),
+            { dayKey: '2026-12-22', recipes: [] },
+            { dayKey: 'today' },
+        ],
     ];
     for (const [name, parse, good, bad] of lists) {
         it(`keeps old states for ${name} without one usable entry`, () => {
@@ -362,5 +378,70 @@ describe('mapping', () => {
             .to.throw(CookidooError)
             .with.property('kind', 'parse');
         expect(parseSubscriptions([{}, { active: true }]).active).to.equal(true);
+    });
+
+    describe('nested lists', () => {
+        const shopping =
+            (...groups: unknown[]) =>
+            (): unknown =>
+                parseShopping({
+                    recipes: groups.map((recipeIngredientGroups, n) => ({ id: `r${n}`, recipeIngredientGroups })),
+                    additionalItems: [],
+                }).items;
+        const week =
+            (...days: object[]) =>
+            (): unknown =>
+                parseWeek({ myDays: days.map(day => ({ dayKey: '2026-12-22', ...day })) }, new Map());
+        const collections =
+            (...chapters: unknown[]) =>
+            (): unknown =>
+                parseCollections(
+                    { customlists: chapters.map((c, n) => ({ id: `c${n}`, chapters: c })) },
+                    'customlists',
+                );
+        const good = { id: 'i', ingredientNotation: 'Milch' };
+
+        const malformed: [string, () => unknown][] = [
+            ['ingredients missing in every recipe', shopping(undefined, 'x')],
+            ['ingredients without one usable entry', shopping([{ id: 'i', renamed: 'Milch' }], [good])],
+            ['planned recipes missing', week({}, { customerRecipeIds: [] })],
+            ['planned recipes without one usable entry', week({ recipes: [{ recipe: 'r1' }] })],
+            ['planned own recipes without one usable entry', week({ recipes: [], customerRecipeIds: [{ id: 'x' }] })],
+            ['chapters missing in every collection', collections(undefined, {})],
+            ['chapters without one usable entry', collections(['x'])],
+            ['chapter recipes missing in every chapter', collections([{ title: 'a' }], [{ title: 'b' }])],
+            ['chapter recipes without one usable entry', collections([{ recipes: [{ title: 'no id' }] }])],
+        ];
+        for (const [name, parse] of malformed) {
+            it(`keeps old states for ${name}`, () => {
+                expect(parse).to.throw(CookidooError).with.property('kind', 'parse');
+            });
+        }
+
+        it('accepts empty lists and a single entry without its list', () => {
+            expect(shopping([], [])()).to.deep.equal([]);
+            expect(shopping(undefined, [good, null])()).to.have.length(1);
+            expect(week({ recipes: [] })()).to.deep.equal([{ date: '2026-12-22', recipes: [] }]);
+            expect(week({ customerRecipeIds: ['own'] })()).to.have.nested.property('[0].recipes.length', 1);
+            expect(collections([])).to.not.throw();
+            expect(collections([{ recipes: [] }])).to.not.throw();
+        });
+    });
+
+    it('bounds the pages, reports the rest and needs a page count for a list with entries', () => {
+        const dropped: number[] = [];
+        const read = (first: object): number =>
+            pagesToRead(parseCollections(first, 'customlists'), 'customlists', n => dropped.push(n));
+        const customlists = [{ id: 'c', chapters: [] }];
+        expect(read({ customlists, page: { totalPages: MAX_PAGES } })).to.equal(MAX_PAGES);
+        expect(dropped).to.deep.equal([]);
+        expect(read({ customlists, page: { totalPages: MAX_PAGES + 1 } })).to.equal(MAX_PAGES);
+        expect(dropped).to.deep.equal([1]);
+        expect(read({ customlists: [] })).to.equal(1);
+        for (const page of [undefined, {}, { totalPages: 'many' }]) {
+            expect(() => read({ customlists, page }))
+                .to.throw(CookidooError)
+                .with.property('kind', 'parse');
+        }
     });
 });

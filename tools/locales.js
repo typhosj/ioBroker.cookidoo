@@ -2,6 +2,7 @@
 
 // Generates src/lib/locales.ts and the locale options and validator of admin/jsonConfig.json from
 // tools/localization.json (copied from miaucl/cookidoo-api, MIT). Run: npm run locales
+// With --check it writes nothing and fails when one of the two files differs from the source; a unit test runs that.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -33,10 +34,10 @@ const ts = [
     '];',
     '',
 ].join('\n');
-fs.writeFileSync(path.join(root, 'src/lib/locales.ts'), ts);
+const outputs = [['src/lib/locales.ts', ts]];
 
-const configFile = path.join(root, 'admin/jsonConfig.json');
-const config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+const configFile = 'admin/jsonConfig.json';
+const config = JSON.parse(fs.readFileSync(path.join(root, configFile), 'utf8'));
 if (config.items && config.items.locale) {
     config.items.locale.options = locales.map(l => ({
         value: `${l.country}/${l.language}`,
@@ -46,6 +47,13 @@ if (config.items && config.items.locale) {
     }));
     const keys = config.items.locale.options.map(o => `'${o.value}'`).join(',');
     config.items.locale.validator = `[${keys}].includes(data.locale)`;
-    fs.writeFileSync(configFile, `${JSON.stringify(config, null, 4)}\n`);
+    outputs.push([configFile, `${JSON.stringify(config, null, 4)}\n`]);
 }
-console.log(`${locales.length} locales written`);
+if (process.argv.includes('--check')) {
+    const stale = outputs.filter(([file, text]) => fs.readFileSync(path.join(root, file), 'utf8') !== text);
+    stale.forEach(([file]) => console.error(`${file} differs from tools/localization.json, run: npm run locales`));
+    process.exitCode = stale.length ? 1 : 0;
+} else {
+    outputs.forEach(([file, text]) => fs.writeFileSync(path.join(root, file), text));
+    console.log(`${locales.length} locales written`);
+}

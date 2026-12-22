@@ -10,7 +10,6 @@ export default [
             '.dev-server/',
             '.vscode/',
             '*.test.js',
-            'test/**/*.js',
             '*.config.mjs',
             'build',
             'dist',
@@ -18,8 +17,26 @@ export default [
             'admin/admin.d.ts',
             'admin/blockly.js',
             '**/adapter-config.d.ts',
-            'widgets/**/*.js'
+            'widgets/**/*.js',
         ],
+    },
+    {
+        files: ['test/**/*.js'],
+        languageOptions: {
+            globals: {
+                describe: 'readonly',
+                it: 'readonly',
+                before: 'readonly',
+                beforeEach: 'readonly',
+                after: 'readonly',
+                afterEach: 'readonly',
+            },
+        },
+        rules: {
+            // Plain JavaScript checked by tsc: @type is the only way to give a value its type.
+            'jsdoc/check-tag-names': 'off',
+            'jsdoc/reject-any-type': 'off',
+        },
     },
     {
         // you may disable some 'jsdoc' warnings - but using jsdoc is highly recommended

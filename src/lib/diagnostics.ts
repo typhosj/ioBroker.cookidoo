@@ -26,7 +26,7 @@ const REDACTED = '(removed)';
 
 const MAX_DEPTH = 8;
 const MAX_STRING = 500;
-const MAX_ENTRIES = 20;
+const MAX_SAMPLES = 20;
 /** Longest JSON text of one push. */
 const MAX_PUSH = 10_000;
 /** Longest JSON text of the structure of one list. */
@@ -122,7 +122,7 @@ export function sanitizePush(v: unknown, depth = 0): unknown {
         if (v.some(isLabel)) {
             return REDACTED;
         }
-        return v.slice(0, MAX_ENTRIES).map(x => sanitizePush(x, depth + 1));
+        return v.slice(0, MAX_SAMPLES).map(x => sanitizePush(x, depth + 1));
     }
     if (isRecord(v)) {
         const entries = Object.entries(v);
@@ -206,9 +206,9 @@ export function buildDiagnostics(input: {
     return JSON.stringify(
         {
             version: input.version,
-            models: input.models.slice(0, MAX_ENTRIES).map(scrub),
+            models: input.models.slice(0, MAX_SAMPLES).map(scrub),
             subscriptionLevel: input.subscriptionLevel === null ? null : scrub(input.subscriptionLevel),
-            pushes: input.pushes.slice(-MAX_ENTRIES).map(p => limited(sanitizePush(p), MAX_PUSH)),
+            pushes: input.pushes.slice(-MAX_SAMPLES).map(p => limited(sanitizePush(p), MAX_PUSH)),
             lists: Object.fromEntries(
                 Object.entries(input.lists).map(([k, v]) => [k, limited(structureOf(v), MAX_LIST)]),
             ),

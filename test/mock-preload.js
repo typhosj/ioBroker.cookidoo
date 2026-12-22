@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
 const crypto = require('node:crypto');
+/** @type {any} `_load` is not part of the types. */
 const Module = require('node:module');
 
 /** Every request as one JSON line; `unexpected` marks what must not happen. */
@@ -20,7 +21,8 @@ const RMI = 'https://de.tmmobile.vorwerk-digital.com';
 const LOGIN_PAGE = 'https://eu.login.vorwerk.com/ciam/login';
 const COPY_ID = '01KAAAAAAAAAAAAAAAAAAAAAAA';
 const LIST_ID = '01KBBBBBBBBBBBBBBBBBBBBBBB';
-const { RELS } = require('../build/lib/api.js');
+// Joined, so that the type check of the tests does not need the build.
+const { RELS } = require(path.join(__dirname, '../build/lib/api.js'));
 
 const fixture = name => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8'));
 
@@ -44,11 +46,12 @@ net.Socket.prototype.connect = function (...args) {
     if (!options.path && !['localhost', '127.0.0.1', '::1'].includes(host)) {
         refuse(`connection to ${host}`);
     }
-    return connect.apply(this, args);
+    return Reflect.apply(connect, this, args);
 };
 
 const shopping = fixture('shopping.json');
 let receiver;
+const setReceiver = client => (receiver = client);
 let state = '';
 let challenge = '';
 let tokens = 0;
@@ -58,7 +61,11 @@ function reply(status, body, headers = {}) {
     return new Response(typeof body === 'object' ? JSON.stringify(body) : body, { status, headers });
 }
 
-/** Discovery document of a service, with the token names Cookidoo uses. */
+/**
+ * Discovery document of a service, with the token names Cookidoo uses.
+ *
+ * @param {string} service service name
+ */
 function hal(service) {
     const links = {};
     for (const [rel, [owner, template]] of Object.entries(RELS)) {
@@ -73,6 +80,7 @@ function hal(service) {
     return { _links: links };
 }
 
+/** @type {[RegExp, () => object][]} */
 const READS = [
     [/^\/shopping\/de-DE$/, () => shopping],
     [/^\/planning\/de-DE\/api\/my-week\/\d{4}-\d{2}-\d{2}$/, () => fixture('week.json')],
@@ -85,7 +93,14 @@ const READS = [
     [/^\/recipes\/recipe\/de-DE\/r\d+$/, () => fixture('recipe-details.json')],
 ];
 
-/** The answer to a request, or undefined for one Cookidoo does not know. */
+/**
+ * The answer to a request, or undefined for one Cookidoo does not know.
+ *
+ * @param {URL} url address
+ * @param {string} method HTTP method
+ * @param {string} body request body
+ * @param {string | null} authorization header
+ */
 function route(url, method, body, authorization) {
     const href = url.origin + url.pathname;
     const form = new URLSearchParams(body);
@@ -192,7 +207,7 @@ globalThis.fetch = async (input, init = {}) => {
     );
 };
 
-/** Fake @eneris/push-receiver with the members push.ts uses, in the order of the real class. */
+/** Fake of the push-receiver library with the members push.ts uses, in the order of the real class. */
 class FakeReceiver {
     constructor(config) {
         this.credentials = config.credentials;
@@ -200,7 +215,7 @@ class FakeReceiver {
         this.events = {};
         this.whenReady = Promise.resolve();
         record({ fcm: config.credentials ?? 'new' });
-        receiver = this;
+        setReceiver(this);
     }
     onNotification(listener) {
         this.notify = listener;
@@ -259,7 +274,7 @@ class FakeReceiver {
             staleDate: at(3_600_000),
             dismissalDate: at(7_200_000),
         };
-        this.notify?.({ message: { data }, persistentId: 'P1' });
+        this.notify?.({ message: { data }, persistentId: crypto.randomUUID() });
     }
 }
 

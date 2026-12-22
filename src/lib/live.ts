@@ -23,6 +23,8 @@ export type LiveValues = Record<
 interface CookState {
     /** Appliance ID, see `applianceId`. */
     id: string;
+    /** Whole ID in lower case, to notice two appliances with the same object ID. Never logged. */
+    deviceId: string;
     /** Lower-cased `state` of the push. */
     status: CookStatus;
     /** Values of all live states. */
@@ -61,12 +63,21 @@ const STATUS: Record<string, CookStatus> = {
 const MAX_DELAY = 2 ** 31 - 1;
 
 /**
+ * A remote-monitoring ID without surrounding space, in lower case; empty for anything but text.
+ *
+ * @param deviceId untrusted `deviceId`
+ */
+export function normalDeviceId(deviceId: unknown): string {
+    return typeof deviceId === 'string' ? deviceId.trim().toLowerCase() : '';
+}
+
+/**
  * Object ID of an appliance: the first 12 characters of its remote-monitoring ID, lower-case hex.
  *
  * @param deviceId untrusted `deviceId`
  */
 export function applianceId(deviceId: unknown): string | undefined {
-    const id = typeof deviceId === 'string' ? deviceId.trim().slice(0, 12).toLowerCase() : '';
+    const id = normalDeviceId(deviceId).slice(0, 12);
     return /^[a-f0-9]{12}$/.test(id) ? id : undefined;
 }
 
@@ -141,6 +152,7 @@ export function decodeCookState(p: Record<string, unknown>): CookState | undefin
     }
     return {
         id,
+        deviceId: normalDeviceId(p.deviceId),
         status,
         values: {
             status,

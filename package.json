@@ -57,7 +57,7 @@
     "test:package": "mocha test/package --exit",
     "test:integration": "mocha test/integration --exit",
     "test": "npm run test:ts && npm run test:package",
-    "check": "tsc --noEmit",
+    "check": "tsc --noEmit && tsc --noEmit -p test/tsconfig.json",
     "lint": "eslint -c eslint.config.mjs .",
     "locales": "node tools/locales.js",
     "translate": "translate-adapter",

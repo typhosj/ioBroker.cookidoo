@@ -4,10 +4,9 @@ import { Api } from './lib/api';
 import { Auth } from './lib/auth';
 import {
     CommandQueue,
-    addDays,
     areaOf,
+    commandOfState,
     isCommand,
-    localDay,
     messageFromState,
     parseCommand,
     runCommand,
@@ -15,14 +14,18 @@ import {
     type CommandResult,
 } from './lib/commands';
 import { normalizeConfig, type Settings } from './lib/config';
+import { DAY_MS, addDays, localDay } from './lib/days';
 import { RingBuffer, buildDiagnostics } from './lib/diagnostics';
 import { Http } from './lib/http';
-import { LiveTracker, applianceId, decodeCookState, restartValues, type LiveValues } from './lib/live';
+import { LiveTracker, applianceId, decodeCookState, normalDeviceId, restartValues, type LiveValues } from './lib/live';
 import {
     MAX_ENTRIES,
+    MAX_PAGES,
     calendarValues,
     cap,
+    collectionsValues,
     mergeWeeks,
+    pagesToRead,
     parseCollections,
     parseModels,
     parseMonitored,
@@ -33,6 +36,7 @@ import {
     recipesValues,
     shoppingValues,
     type Collection,
+    type CollectionKind,
     type DayPlan,
     type OwnRecipe,
     type Values,
@@ -65,7 +69,10 @@ import {
     type Timers,
 } from './lib/util';
 
-const DAY_MS = 86_400_000;
+/** More than a household has; bounds the objects that unexpected appliance IDs can create. */
+const MAX_APPLIANCES = 20;
+/** Live writes waiting at most; pushes beyond are dropped, the next one brings the current state. */
+const MAX_LIVE_WAITING = 100;
 /** Longest cleanup on unload; common.stopTimeout is 4 s. */
 const UNLOAD_WAIT_MS = 3000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -89,7 +96,10 @@ class Cookidoo extends utils.Adapter {
     /** Last raw answers, for the structure part of the diagnostics file. */
     private readonly raw: Record<string, unknown> = {};
     private readonly warned = new Set<string>();
+    /** Appliances whose objects were created or checked in this run. */
     private readonly appliances = new Set<string>();
+    /** Every known appliance by object ID, with its whole ID once Cookidoo has named it in this run. */
+    private readonly deviceIds = new Map<string, string | undefined>();
     private readonly pushes = new RingBuffer<unknown>(20);
     private readonly queue = new CommandQueue(20);
     private live: LiveTracker | undefined;
@@ -145,7 +155,7 @@ class Cookidoo extends utils.Adapter {
         const { settings, problems, warnings } = normalizeConfig(this.config);
         warnings.forEach(w => this.log.warn(w));
         if (!settings) {
-            problems.forEach(p => this.log.error(p));
+            problems.forEach(p => this.log.error(`${p} The adapter stays idle until the settings change.`));
             return;
         }
         this.settings = settings;
@@ -184,6 +194,7 @@ class Cookidoo extends utils.Adapter {
                     await this.api?.unregisterToken(token);
                 },
                 saveCredentials: json => void this.writeSecret('session.fcmCredentials', json),
+                saveSeen: ids => this.write('session.receivedPushes', JSON.stringify(ids)),
                 onMessage: (data, payload) => this.onPush(data, payload),
                 onConnected: connected => {
                     this.pushConnected = connected;
@@ -354,8 +365,34 @@ class Cookidoo extends utils.Adapter {
     private async removeOwn(id: string): Promise<void> {
         if ((await this.getObjectAsync(id)) && !this.stopped) {
             await this.delObjectAsync(id, { recursive: true });
-            this.log.info(`Removed ${id}: switched off in the instance settings.`);
+            // js-controller skips a protected object without an error.
+            if (await this.getObjectAsync(id)) {
+                this.log.warn(`${id} is switched off but could not be removed; it keeps its last values.`);
+            } else {
+                this.log.info(`Removed ${id}: switched off in the instance settings.`);
+            }
         }
+    }
+
+    /**
+     * True when the live state of an appliance may be shown; false for a new one beyond MAX_APPLIANCES.
+     *
+     * @param id object ID
+     * @param deviceId whole ID, which must not be logged
+     */
+    private admitAppliance(id: string, deviceId: string): boolean {
+        if (!this.deviceIds.has(id) && this.deviceIds.size >= MAX_APPLIANCES) {
+            this.warnOnce(
+                `More than ${MAX_APPLIANCES} appliances: new ones are ignored. Delete unused ones below "appliances" and restart the instance.`,
+            );
+            return false;
+        }
+        const known = this.deviceIds.get(id);
+        if (known !== undefined && known !== deviceId) {
+            this.warnOnce(`Two appliances share the object ID ${id}, their live states overwrite each other.`);
+        }
+        this.deviceIds.set(id, known ?? deviceId);
+        return true;
     }
 
     private async ensureAppliance(id: string): Promise<void> {
@@ -412,7 +449,7 @@ class Cookidoo extends utils.Adapter {
                 }
             }
             if (settings.live && !over()) {
-                results.push(await this.ensurePush(api));
+                results.push(await this.updateLive(api));
             }
             if (allFailed(results) && !(this.onlyLive && this.pushConnected && this.push?.registered)) {
                 reported = this.onlyLive;
@@ -565,12 +602,13 @@ class Cookidoo extends utils.Adapter {
             }
             case 'collections': {
                 // Written only when every page of both lists was read.
-                const values: Values = {};
+                const lists: Record<CollectionKind, Collection[]> = { custom: [], managed: [] };
+                const onPagesDrop = (dropped: number): void =>
+                    this.log.debug(`${CHANNELS[area]}: ${dropped} pages beyond the first ${MAX_PAGES} left out.`);
                 for (const [kind, key] of [
                     ['custom', 'customlists'],
                     ['managed', 'managedlists'],
                 ] as const) {
-                    const all: Collection[] = [];
                     for (let page = 0, pages = 1; page < pages; page++) {
                         if (!current()) {
                             return;
@@ -582,13 +620,12 @@ class Cookidoo extends utils.Adapter {
                         const result = parseCollections(raw, key, onDrop);
                         if (page === 0) {
                             // A later page without a page count must not end the loop early.
-                            pages = result.totalPages;
+                            pages = pagesToRead(result, key, onPagesDrop);
                         }
-                        all.push(...result.collections);
+                        lists[kind].push(...result.collections);
                     }
-                    values[kind] = JSON.stringify(cap(all, onDrop));
                 }
-                await this.writeArea(area, values, current);
+                await this.writeArea(area, collectionsValues(lists, onDrop), current);
                 return;
             }
         }
@@ -621,14 +658,16 @@ class Cookidoo extends utils.Adapter {
      *
      * @param api API client of the cycle
      */
-    private async ensurePush(api: Api): Promise<boolean> {
+    private async updateLive(api: Api): Promise<boolean> {
         let listed = false;
         try {
             const onDrop = (dropped: number): void => this.log.debug(`${dropped} appliances left out.`);
             for (const deviceId of cap(parseMonitored(await api.monitoredDevices()), onDrop)) {
                 const id = applianceId(deviceId);
                 if (id) {
-                    await this.liveWrites.run(() => this.ensureAppliance(id));
+                    if (this.admitAppliance(id, normalDeviceId(deviceId))) {
+                        await this.liveWrites.run(() => this.ensureAppliance(id));
+                    }
                 } else {
                     this.log.debug('Ignored a monitored appliance with an unexpected ID.');
                 }
@@ -667,8 +706,9 @@ class Cookidoo extends utils.Adapter {
         this.pushStarting = true;
         try {
             const credentials = await this.readSecret('session.fcmCredentials');
+            const seen = await this.readReceivedPushes();
             if (!this.stopped && this.api) {
-                await this.push?.start(credentials);
+                await this.push?.start(credentials, seen);
                 if (this.push?.registered) {
                     this.pushBlocked = false;
                     // The registration is a call to Cookidoo, and the only one that counts without lists.
@@ -717,6 +757,13 @@ class Cookidoo extends utils.Adapter {
             this.log.debug('Ignored a push without a usable appliance ID or cook state.');
             return;
         }
+        if (this.liveWrites.size >= MAX_LIVE_WAITING) {
+            this.log.debug('Ignored a push: too many live updates waiting.');
+            return;
+        }
+        if (!this.admitAppliance(state.id, state.deviceId)) {
+            return;
+        }
         const receivedAt = Date.now();
         this.chainLive(async () => {
             await this.ensureAppliance(state.id);
@@ -744,6 +791,9 @@ class Cookidoo extends utils.Adapter {
         for (const [id, state] of Object.entries(await this.getStatesAsync('appliances.*.status'))) {
             const values = restartValues(state?.val);
             const appliance = id.split('.').at(-2);
+            if (appliance) {
+                this.deviceIds.set(appliance, undefined);
+            }
             if (values && appliance) {
                 await this.writeLive(appliance, values);
             }
@@ -757,8 +807,8 @@ class Cookidoo extends utils.Adapter {
             return;
         }
         const stateId = id.slice(this.namespace.length + 1);
-        const name = stateId === 'search.query' ? 'search.recipes' : stateId;
-        if (!isCommand(name)) {
+        const name = commandOfState(stateId);
+        if (!name) {
             return;
         }
         const message = messageFromState(name, state.val);
@@ -903,6 +953,17 @@ class Cookidoo extends utils.Adapter {
             await this.setStateAsync(id, this.encrypt(json), true);
         } catch (e) {
             this.log.warn(`${id} not saved: ${errorText(e)}`);
+        }
+    }
+
+    /** IDs of the pushes received in earlier runs, untrusted. */
+    private async readReceivedPushes(): Promise<unknown> {
+        const state = await this.getStateAsync('session.receivedPushes');
+        try {
+            return typeof state?.val === 'string' && state.val ? (JSON.parse(state.val) as unknown) : undefined;
+        } catch {
+            this.log.debug('session.receivedPushes unreadable, starting without it.');
+            return undefined;
         }
     }
 

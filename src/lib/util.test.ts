@@ -5,7 +5,7 @@ import {
     Latest,
     Serial,
     allFailed,
-    cycleWide,
+    markCycleWide,
     errorText,
     isAuth,
     isOutage,
@@ -79,11 +79,11 @@ describe('util', () => {
 
     it('counts a failed login or discovery as an outage whatever its kind', () => {
         for (const error of [new CookidooError('parse', 'x'), new CookidooError('request', 'x', 403)]) {
-            expect(isOutage(cycleWide(error))).to.equal(true);
+            expect(isOutage(markCycleWide(error))).to.equal(true);
         }
-        expect(isOutage(cycleWide(new CookidooError('auth', 'x')))).to.equal(false);
+        expect(isOutage(markCycleWide(new CookidooError('auth', 'x')))).to.equal(false);
         const other = new TypeError('x');
-        expect(cycleWide(other)).to.equal(other);
+        expect(markCycleWide(other)).to.equal(other);
     });
 
     it('parseJson accepts an empty answer and does not quote a broken one', () => {
