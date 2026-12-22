@@ -144,6 +144,7 @@ The answer is `{ ok: true, id: '…' }` or `{ ok: false, error: 'not found' }`. 
 | `collections.remove`, `.addManaged`, `.removeManaged` | `{collection}` |
 | `collections.addRecipe`, `.removeRecipe` | `{collection, recipe}` |
 | `search.recipes` | `{query}` |
+| `search.suggestions` | `{}` |
 | `recipes.details` | `{recipe}` |
 
 `search.recipes` answers `{ ok: true, recipes: [...] }` with the entries of `search.results` and leaves that state unchanged. The ID of a hit works in all recipe commands, for example to plan the first one for today:
@@ -155,6 +156,8 @@ sendTo('cookidoo.0', 'search.recipes', { query: 'Pumpkin soup' }, answer => {
     }
 });
 ```
+
+`search.suggestions` answers in the same form with up to 20 recipes that Cookidoo shows before anything is searched, in the language of the configured market.
 
 `recipes.details` reads one recipe with its ingredients. It has no state and changes nothing:
 
@@ -198,6 +201,7 @@ Email addresses, passwords, tokens and long IDs are removed from the live messag
 
 - (typhosj) Recipe pictures: search results, week plan, own recipes and collections contain the new field `image`
 - (typhosj) New `sendTo` command `recipes.details`: times, servings and ingredients of a recipe, and the address of its page
+- (typhosj) New `sendTo` command `search.suggestions`: the recipes Cookidoo shows before anything is searched
 
 ### 0.1.0 (2026-12-22)
 

@@ -540,6 +540,21 @@ describe('main', () => {
             expect(h.problems).to.deep.equal([]);
         });
 
+        it('sends the recipes Cookidoo shows without a search, in the language of the market', async () => {
+            const h = await new Harness({ shoppingList: false, recipes: false }).start();
+            const before = h.requests.length;
+            h.send('search.suggestions', {});
+            await settle();
+            expect(h.requests.slice(before).map(r => r.url)).to.deep.equal([
+                'https://cookidoo.de/search/de-DE?languages=de&limit=20',
+            ]);
+            expect(h.answers).to.have.length(1);
+            expect(h.answers[0]).to.have.property('ok', true);
+            expect((h.answers[0] as unknown as { recipes: object[] }).recipes[0]).to.have.property('id', 'r100001');
+            expect(h.val('search.results')).to.equal(undefined);
+            expect(h.problems).to.deep.equal([]);
+        });
+
         it('keeps the results and the query unconfirmed when the search fails', async () => {
             const h = await new Harness().start();
             h.write('search.query', 'Suppe');

@@ -26,7 +26,7 @@ const ULID = '01K2CTJ9Y1BABRG5MXK44CFZS4';
 describe('commands', () => {
     it('knows exactly the command states', () => {
         const writable = AREAS.flatMap(area => AREA_STATES[area]).filter(def => def.write);
-        const readOnly = ['search.recipes', 'recipes.details'];
+        const readOnly = ['search.recipes', 'search.suggestions', 'recipes.details'];
         expect([...COMMANDS].sort()).to.deep.equal([...writable.map(def => def.id), ...readOnly].sort());
         expect(isCommand('shoppingList.addItem')).to.equal(true);
         expect(isCommand('shoppingList.json')).to.equal(false);
@@ -35,10 +35,12 @@ describe('commands', () => {
         expect(commandOfState('search.query')).to.equal('search.recipes');
         expect(commandOfState('search.recipes')).to.equal(undefined);
         expect(commandOfState('recipes.details')).to.equal(undefined);
+        expect(commandOfState('search.suggestions')).to.equal(undefined);
         expect(commandOfState('shoppingList.json')).to.equal(undefined);
         expect(areaOf('calendar.addRecipe')).to.equal('calendar');
         expect(areaOf('search.recipes')).to.equal(undefined);
         expect(areaOf('recipes.details')).to.equal(undefined);
+        expect(areaOf('search.suggestions')).to.equal(undefined);
     });
 
     it('accepts recipe IDs, own recipe IDs and Cookidoo URLs only', () => {

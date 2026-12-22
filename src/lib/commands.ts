@@ -383,6 +383,13 @@ const DEFINITIONS = {
         },
         run: async ({ query }, { api }) => ({ recipes: parseSearch(await api.searchRecipes(query, MAX_HITS)) }),
     }),
+    'search.suggestions': define({
+        area: undefined,
+        state: null,
+        field: 'none',
+        parse: () => ({}),
+        run: async (_args, { api }) => ({ recipes: parseSearch(await api.suggestedRecipes(MAX_HITS)) }),
+    }),
 };
 
 export type CommandName = keyof typeof DEFINITIONS;

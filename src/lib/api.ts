@@ -314,6 +314,17 @@ export class Api {
         return this.rel('GET', 'search:home', {}, { query: { query, limit: String(limit) } });
     }
 
+    /**
+     * The recipes that Cookidoo shows before anything is searched.
+     *
+     * @param limit most recipes
+     */
+    public suggestedRecipes(limit: number): Promise<unknown> {
+        // Without the filter all languages are mixed. It knows `de`, not `de-DE`, but `zh-Hans`.
+        const languages = this.locale.language.replace(/-[A-Z]{2}$/, '');
+        return this.rel('GET', 'search:home', {}, { query: { languages, limit: String(limit) } });
+    }
+
     // ---- own recipes
 
     /**
