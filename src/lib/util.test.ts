@@ -5,8 +5,10 @@ import {
     Latest,
     Serial,
     allFailed,
+    cycleWide,
     errorText,
     isAuth,
+    isForbidden,
     isOutage,
     isRecord,
     nextBackoff,
@@ -71,6 +73,22 @@ describe('util', () => {
         expect(isOutage(new CookidooError('parse', 'x'))).to.equal(false);
         expect(isOutage(new CookidooError('auth', 'x'))).to.equal(false);
         expect(isOutage(new TypeError('fetch failed'))).to.equal(true);
+    });
+
+    it('counts a failed login or discovery as an outage whatever its kind', () => {
+        for (const error of [new CookidooError('parse', 'x'), new CookidooError('request', 'x', 404)]) {
+            expect(isOutage(cycleWide(error))).to.equal(true);
+        }
+        expect(isOutage(cycleWide(new CookidooError('auth', 'x')))).to.equal(false);
+        const other = new TypeError('x');
+        expect(cycleWide(other)).to.equal(other);
+    });
+
+    it('isForbidden accepts the 403 of one resource only', () => {
+        expect(isForbidden(new CookidooError('request', 'x', 403))).to.equal(true);
+        expect(isForbidden(new CookidooError('request', 'x', 401))).to.equal(false);
+        expect(isForbidden(cycleWide(new CookidooError('request', 'x', 403)))).to.equal(false);
+        expect(isForbidden(new TypeError('x'))).to.equal(false);
     });
 
     it('isAuth accepts rejected credentials only', () => {

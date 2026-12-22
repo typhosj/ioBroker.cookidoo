@@ -15,6 +15,9 @@ export type ErrorKind = 'auth' | 'request' | 'parse';
 
 /** An error whose message is safe to log: method, path and status only, never a body or token. */
 export class CookidooError extends Error {
+    /** True when login or endpoint discovery failed, so every other request would fail alike. */
+    public cycleWide = false;
+
     /**
      * @param kind class of failure
      * @param message log-safe text
@@ -94,6 +97,18 @@ export function nextBackoff(previousMs?: number): number {
 }
 
 /**
+ * Marks a failure of login or endpoint discovery and returns it.
+ *
+ * @param error anything thrown
+ */
+export function cycleWide(error: unknown): unknown {
+    if (error instanceof CookidooError) {
+        error.cycleWide = true;
+    }
+    return error;
+}
+
+/**
  * True when Cookidoo rejected the credentials: all work stops until the settings change.
  *
  * @param error anything thrown
@@ -104,7 +119,8 @@ export function isAuth(error: unknown): error is CookidooError {
 
 /**
  * True when an error means Cookidoo is not usable right now: polling pauses with backoff.
- * A parse error or another 4xx only costs one area its update.
+ * A parse error or another 4xx only costs one area its update, unless the login or the endpoint
+ * discovery failed that way.
  *
  * @param error anything thrown
  */
@@ -112,8 +128,20 @@ export function isOutage(error: unknown): boolean {
     if (!(error instanceof CookidooError)) {
         return true;
     }
+    if (error.cycleWide) {
+        return error.kind !== 'auth';
+    }
     const s = error.status;
     return error.kind === 'request' && (s === undefined || s >= 500 || s === 401 || s === 403 || s === 429);
+}
+
+/**
+ * True when Cookidoo refuses one resource, not the login or everything.
+ *
+ * @param error anything thrown
+ */
+export function isForbidden(error: unknown): boolean {
+    return error instanceof CookidooError && error.status === 403 && !error.cycleWide;
 }
 
 /**

@@ -1,7 +1,7 @@
 import { BROWSER_UA, type TokenSource } from './auth';
 import type { Http } from './http';
 import type { Locale } from './locales';
-import { CookidooError, isRecord } from './util';
+import { CookidooError, cycleWide, isRecord } from './util';
 
 /** rel → [service, our path template]; resolved from `<origin>/<service>/.well-known/home`. */
 export const RELS = {
@@ -112,6 +112,7 @@ interface CallOptions {
     accept?: string;
     headers?: Record<string, string>;
     query?: Record<string, string>;
+    signOff?: boolean;
 }
 
 /** Cookidoo endpoints. Every method returns the parsed JSON answer (or undefined for an empty one). */
@@ -398,6 +399,7 @@ export class Api {
      */
     public async unregisterToken(token: string): Promise<unknown> {
         return this.call('DELETE', await this.rmiLink('rmi:unregister'), {
+            signOff: true,
             json: { tokens: [token] },
             headers: { 'rmi-api-version': RMI_API_VERSION },
         });
@@ -447,11 +449,11 @@ export class Api {
         });
     }
 
-    /** Discovery result, cached; a failure is not cached. */
+    /** Discovery result, cached; a failure is not cached and affects every call. */
     private resolvedPaths(): Promise<Map<Rel, string>> {
         this.paths ??= this.resolve().catch((error: unknown) => {
             this.paths = undefined;
-            throw error;
+            throw cycleWide(error);
         });
         return this.paths;
     }
@@ -553,6 +555,7 @@ export class Api {
             const r = await this.http.request(target, {
                 method,
                 json: options.json,
+                signOff: options.signOff,
                 headers: {
                     accept: options.accept ?? 'application/json',
                     authorization: `Bearer ${token}`,

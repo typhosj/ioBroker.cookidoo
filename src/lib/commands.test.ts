@@ -353,21 +353,31 @@ describe('commands', () => {
     it('drops waiting jobs on stop and lets the running one finish', async () => {
         const queue = new CommandQueue();
         const order: string[] = [];
+        const dropped: string[] = [];
+        const drop = (name: string) => () => void dropped.push(name);
         let release: () => void = () => undefined;
         const gate = new Promise<void>(resolve => (release = resolve));
         queue.push(async () => {
             order.push('a start');
             await gate;
             order.push('a end');
-        });
-        queue.push(() => {
-            order.push('b');
-            return Promise.resolve();
-        });
+        }, drop('a'));
+        for (const name of ['b', 'c']) {
+            queue.push(() => {
+                order.push(name);
+                return Promise.resolve();
+            }, drop(name));
+        }
         await new Promise(resolve => setImmediate(resolve));
-        queue.stop();
+        let finished = false;
+        const stopping = queue.stop().then(() => (finished = true));
+        expect(dropped).to.deep.equal(['b', 'c']);
+        await new Promise(resolve => setImmediate(resolve));
+        expect(finished).to.equal(false);
         release();
-        await new Promise(resolve => setImmediate(resolve));
+        await stopping;
+        await queue.stop();
+        expect(dropped).to.deep.equal(['b', 'c']);
         expect(order).to.deep.equal(['a start', 'a end']);
         expect(queue.size).to.equal(0);
     });
@@ -397,7 +407,7 @@ describe('commands', () => {
         await new Promise(resolve => setImmediate(resolve));
         expect(order).to.deep.equal(['a start', 'a end', 'b']);
         expect(queue.size).to.equal(0);
-        queue.stop();
+        await queue.stop();
         expect(queue.push(() => Promise.resolve())).to.equal(false);
     });
 });

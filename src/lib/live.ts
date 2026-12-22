@@ -163,11 +163,14 @@ export function decodeCookState(p: Record<string, unknown>): CookState | undefin
 
 /**
  * Values for an appliance whose stored status is from an earlier run. The timers of that run are gone,
- * so running or paused would stay forever; undefined when nothing has to change.
+ * so running or paused would stay forever, as would done or acknowledged; undefined when nothing has to change.
  *
  * @param status stored `status` value
  */
 export function restartValues(status: unknown): Partial<LiveValues> | undefined {
+    if (status === 'done' || status === 'acknowledged') {
+        return CLEARED;
+    }
     return status === 'running' || status === 'paused' ? { status: 'stale', active: false } : undefined;
 }
 

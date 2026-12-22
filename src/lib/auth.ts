@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Http, HttpRequest } from './http';
 import type { Locale } from './locales';
-import { CookidooError, isRecord, num } from './util';
+import { CookidooError, cycleWide, isAuth, isRecord, num } from './util';
 
 export const CIAM = 'https://ciam.prod.cookidoo.vorwerk-digital.com';
 /** Public OAuth2 client of the Cookidoo Android app (cookidoo-api docs/oauth-client.md). */
@@ -119,6 +119,8 @@ export class Auth implements TokenSource {
     private margin = EXPIRY_MARGIN_MS;
     private oidc: { authorize: string; token: string } | undefined;
     private pending: Promise<void> | undefined;
+    /** Set for good once the credentials were refused: trying again could lock the account. */
+    private rejection: CookidooError | undefined;
 
     /**
      * @param http HTTP layer whose cookie jar the login uses
@@ -142,7 +144,7 @@ export class Auth implements TokenSource {
 
     /** The current access token, renewed five minutes (short-lived: half its life) before it expires. */
     public async accessToken(): Promise<string> {
-        if (!this.tokens || this.now() >= this.tokens.expiresAt - this.margin) {
+        if (this.rejection || !this.tokens || this.now() >= this.tokens.expiresAt - this.margin) {
             await this.renew();
         }
         if (!this.tokens) {
@@ -160,13 +162,27 @@ export class Auth implements TokenSource {
     }
 
     private async doRenew(): Promise<void> {
+        if (this.rejection) {
+            throw this.rejection;
+        }
+        try {
+            await this.refreshOrLogin();
+        } catch (error) {
+            if (isAuth(error)) {
+                this.rejection = error;
+            }
+            throw cycleWide(error);
+        }
+    }
+
+    private async refreshOrLogin(): Promise<void> {
         const refreshToken = this.tokens?.refreshToken;
         if (refreshToken) {
             try {
                 await this.refresh(refreshToken);
                 return;
             } catch (error) {
-                if (!(error instanceof CookidooError && error.kind === 'auth')) {
+                if (!isAuth(error)) {
                     throw error;
                 }
             }
@@ -291,6 +307,8 @@ export class Auth implements TokenSource {
         const oidc = await this.discovery();
         const r = await this.http.request(oidc.token, {
             method: 'POST',
+            // Needed to unregister with an expired token; also, a refresh token may work only once.
+            signOff: true,
             headers: this.headers(),
             body: new URLSearchParams({
                 grant_type: 'refresh_token',

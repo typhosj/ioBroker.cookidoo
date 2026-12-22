@@ -15,6 +15,8 @@ export interface HttpRequest {
     json?: unknown;
     /** Follow redirects by hand so the cookies of every hop are kept. Default: return the redirect. */
     follow?: boolean;
+    /** Part of the sign-off from Cookidoo: still allowed after `close(true)`. */
+    signOff?: boolean;
 }
 
 /** A fully read answer. */
@@ -144,6 +146,8 @@ function reason(error: unknown): string {
 /** fetch with timeout, size cap, cookie jar and hand-followed redirects. */
 export class Http {
     public readonly jar = new CookieJar();
+    private readonly running = new Set<{ controller: AbortController; signOff: boolean }>();
+    private closed: 'no' | 'all but the sign-off' | 'yes' = 'no';
 
     // Looked up at call time, so the integration test's preload can replace global fetch.
     /**
@@ -152,12 +156,45 @@ export class Http {
     public constructor(private readonly fetchFn: FetchFn = (url, init) => globalThis.fetch(url, init)) {}
 
     /**
+     * Aborts the running requests and refuses new ones, for good.
+     *
+     * @param allowSignOff true: spare requests marked `signOff` until the next call
+     */
+    public close(allowSignOff = false): void {
+        if (this.closed !== 'yes') {
+            this.closed = allowSignOff ? 'all but the sign-off' : 'yes';
+        }
+        for (const { controller, signOff } of this.running) {
+            if (!this.allows(signOff)) {
+                controller.abort();
+            }
+        }
+    }
+
+    private allows(signOff: boolean): boolean {
+        return this.closed === 'no' || (signOff && this.closed !== 'yes');
+    }
+
+    /**
      * Sends a request, following redirects when `follow` is set.
      *
      * @param url absolute URL
      * @param req method, headers, body and redirect handling
      */
     public async request(url: string, req: HttpRequest = {}): Promise<HttpResponse> {
+        const run = { controller: new AbortController(), signOff: req.signOff === true };
+        if (!this.allows(run.signOff)) {
+            run.controller.abort();
+        }
+        this.running.add(run);
+        try {
+            return await this.send(url, req, run.controller.signal);
+        } finally {
+            this.running.delete(run);
+        }
+    }
+
+    private async send(url: string, req: HttpRequest, closed: AbortSignal): Promise<HttpResponse> {
         let current = url;
         let method = (req.method ?? 'GET').toUpperCase();
         let body: string | URLSearchParams | undefined = req.json !== undefined ? JSON.stringify(req.json) : req.body;
@@ -166,7 +203,7 @@ export class Http {
             headers['content-type'] = 'application/json';
         }
         for (let hop = 0; ; hop++) {
-            const response = await this.once(current, method, headers, body);
+            const response = await this.once(current, method, headers, body, closed);
             const location = response.headers.get('location');
             const redirect = response.status >= 300 && response.status <= 399 && location;
             if (!req.follow || !redirect) {
@@ -217,16 +254,18 @@ export class Http {
         method: string,
         headers: Record<string, string>,
         body: string | URLSearchParams | undefined,
+        closed: AbortSignal,
     ): Promise<Response> {
         const cookie = this.jar.header(url);
         let response: Response;
         try {
+            closed.throwIfAborted();
             response = await this.fetchFn(url, {
                 method,
                 headers: cookie ? { ...headers, cookie } : headers,
                 body,
                 redirect: 'manual',
-                signal: AbortSignal.timeout(TIMEOUT_MS),
+                signal: AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), closed]),
             });
         } catch (error) {
             throw new CookidooError('request', `${where(method, url)} failed: ${reason(error)}`);

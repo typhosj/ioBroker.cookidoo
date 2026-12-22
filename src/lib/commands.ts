@@ -475,7 +475,9 @@ export async function runCommand(cmd: Command, deps: CommandDeps): Promise<{ id?
 /** Runs jobs one after another; at most `max` waiting or running. Jobs handle their own errors. */
 export class CommandQueue {
     private tail: Promise<void> = Promise.resolve();
-    private count = 0;
+    /** Drop callbacks of the jobs that have not started. */
+    private readonly waiting: (() => void)[] = [];
+    private running = 0;
     private stopped = false;
 
     /**
@@ -485,30 +487,41 @@ export class CommandQueue {
 
     /** Jobs waiting or running. */
     public get size(): number {
-        return this.count;
+        return this.waiting.length + this.running;
     }
 
     /**
      * Queues a job; false when the queue is full or stopped.
      *
      * @param job the work, which must not throw
+     * @param dropped called instead when the queue is stopped before the job started; must not throw
      */
-    public push(job: () => Promise<void>): boolean {
-        if (this.stopped || this.count >= this.max) {
+    public push(job: () => Promise<void>, dropped: () => void = () => undefined): boolean {
+        if (this.stopped || this.size >= this.max) {
             return false;
         }
-        this.count++;
-        this.tail = this.tail
-            .then(() => (this.stopped ? undefined : job()))
-            .catch(() => undefined)
-            .finally(() => {
-                this.count--;
-            });
+        this.waiting.push(dropped);
+        this.tail = this.tail.then(async () => {
+            if (this.stopped) {
+                return;
+            }
+            this.waiting.shift();
+            this.running++;
+            try {
+                await job();
+            } catch {
+                // Jobs report their own errors.
+            } finally {
+                this.running--;
+            }
+        });
         return true;
     }
 
-    /** Drops queued jobs; the running one finishes. */
-    public stop(): void {
+    /** Drops queued jobs; resolves when the running one has finished. */
+    public stop(): Promise<void> {
         this.stopped = true;
+        this.waiting.splice(0).forEach(dropped => dropped());
+        return this.tail;
     }
 }

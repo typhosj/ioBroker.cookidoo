@@ -350,4 +350,24 @@ describe('auth', () => {
         now = 150_000;
         expect(await auth.accessToken()).to.equal('A2');
     });
+
+    it('never sends rejected credentials again', async () => {
+        const f = fakeCiam({ refreshStatus: 400 });
+        const auth = new Auth(new Http(f.fetch), { ...CFG, password: 'wrong' });
+        auth.restore('R0');
+        const first = await failure(auth.accessToken());
+        const sent = f.requests.length;
+        expect(await failure(auth.accessToken())).to.equal(first);
+        expect(await failure(auth.renew())).to.equal(first);
+        expect(f.requests).to.have.length(sent);
+    });
+
+    it('marks every failure of the login as cycle-wide and tries again', async () => {
+        const f = fakeCiam({ wrongState: true });
+        const auth = new Auth(new Http(f.fetch), CFG);
+        for (const logins of [1, 2]) {
+            expect((await failure(auth.accessToken())).cycleWide).to.equal(true);
+            expect(f.requests.filter(r => r.url.includes('/login-srv/'))).to.have.length(logins);
+        }
+    });
 });

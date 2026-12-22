@@ -167,4 +167,65 @@ describe('http', () => {
             }
         });
     }
+
+    /** A fetch that never answers but follows its signal; `sent` holds the paths. */
+    function pendingFetch(): { http: Http; sent: string[] } {
+        const sent: string[] = [];
+        const http = new Http((url, init) => {
+            sent.push(new URL(url).pathname);
+            return new Promise((_resolve, reject) =>
+                init.signal?.addEventListener('abort', () => reject(init.signal?.reason as Error)),
+            );
+        });
+        return { http, sent };
+    }
+
+    it('close() aborts running requests and refuses new ones', async () => {
+        const { http, sent } = pendingFetch();
+        const running = http.request('https://a.example/one', { signOff: true }).catch((e: unknown) => e);
+        http.close();
+        const later = http.request('https://a.example/two', { signOff: true }).catch((e: unknown) => e);
+        for (const [path, promise] of [
+            ['one', running],
+            ['two', later],
+        ] as const) {
+            const error = await promise;
+            expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'request');
+            expect((error as Error).message).to.equal(`GET a.example/${path} failed: AbortError`);
+        }
+        expect(sent).to.deep.equal(['/one']);
+        http.close(true);
+        await http.request('https://a.example/three', { signOff: true }).catch(() => undefined);
+        expect(sent).to.deep.equal(['/one']);
+    });
+
+    it('close(true) spares the sign-off until close()', async () => {
+        const { http, sent } = pendingFetch();
+        const done: string[] = [];
+        const send = (path: string, signOff: boolean): Promise<unknown> =>
+            http.request(`https://a.example/${path}`, { signOff }).catch(() => done.push(path));
+        const all = [send('a', false), send('b', true)];
+        http.close(true);
+        all.push(send('c', false), send('d', true));
+        await new Promise(resolve => setImmediate(resolve));
+        expect(sent).to.deep.equal(['/a', '/b', '/d']);
+        expect(done).to.have.members(['a', 'c']);
+        http.close();
+        await Promise.all(all);
+        expect(done).to.have.length(4);
+    });
+
+    it('close() stops a redirect chain', async () => {
+        let close = (): void => undefined;
+        const f = fakeFetch(() => {
+            close();
+            return { status: 302, headers: { location: '/next' } };
+        });
+        const chain = new Http(f.fetch);
+        close = () => chain.close();
+        expect(await chain.request('https://a.example/', { follow: true }).catch((e: unknown) => e)).to.be.instanceOf(
+            CookidooError,
+        );
+        expect(f.requests).to.have.length(1);
+    });
 });

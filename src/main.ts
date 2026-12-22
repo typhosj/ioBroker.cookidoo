@@ -57,6 +57,7 @@ import {
     allFailed,
     errorText,
     isAuth,
+    isForbidden,
     isOutage,
     isRecord,
     nextBackoff,
@@ -74,6 +75,7 @@ class Cookidoo extends utils.Adapter {
     private settings: Settings | undefined;
     /** Undefined until the start is done, and again after Cookidoo rejected the credentials. */
     private api: Api | undefined;
+    private http: Http | undefined;
     private pollTimer: ioBroker.Timeout | undefined;
     private backoffMs: number | undefined;
     private outage = false;
@@ -92,6 +94,7 @@ class Cookidoo extends utils.Adapter {
     private push: PushChannel | undefined;
     private pushStarting = false;
     private pushProblem = false;
+    private pushConnected = false;
     /** A poll and the refresh after a command may fetch the same area at the same time. */
     private readonly fetches = new Latest();
     private readonly areaWrites = new Serial();
@@ -108,6 +111,9 @@ class Cookidoo extends utils.Adapter {
         super({ ...options, name: 'cookidoo' });
         this.on('ready', () => {
             this.onReady().catch((e: unknown) => {
+                if (this.stopped) {
+                    return;
+                }
                 this.api = undefined;
                 this.log.error(`Start failed: ${errorText(e)}. The adapter stays idle; restart the instance.`);
             });
@@ -122,7 +128,14 @@ class Cookidoo extends utils.Adapter {
     // ---- lifecycle
 
     private async onReady(): Promise<void> {
-        await this.setStateAsync('info.connection', false, true);
+        await this.setStatus('info.connection', false);
+        // Left over from a crash; the state exists only when the live area was on.
+        if (await this.getObjectAsync('info.pushConnected')) {
+            await this.setStatus('info.pushConnected', false);
+        }
+        if (this.stopped) {
+            return;
+        }
         const { settings, problems, warnings } = normalizeConfig(this.config);
         warnings.forEach(w => this.log.warn(w));
         if (!settings) {
@@ -132,8 +145,17 @@ class Cookidoo extends utils.Adapter {
         this.settings = settings;
         this.lang = languageOf((await this.getForeignObjectAsync('system.config'))?.common.language);
         await this.createObjects(settings);
+        const stored = await this.readSecret('session.refreshToken');
+        if (settings.live) {
+            await this.setStatus('info.pushConnected', false);
+            await this.endInterruptedCooking();
+        }
+        if (this.stopped) {
+            return;
+        }
 
         const http = new Http();
+        this.http = http;
         const auth = new Auth(http, { email: settings.email, password: settings.password, locale: settings.locale });
         // writeSecret logs its own errors; Auth would swallow them.
         auth.onTokens = tokens =>
@@ -141,14 +163,11 @@ class Cookidoo extends utils.Adapter {
                 'session.refreshToken',
                 JSON.stringify({ email: settings.email, token: tokens.refreshToken }),
             );
-        const stored = await this.readSecret('session.refreshToken');
         if (isRecord(stored) && stored.email === settings.email && typeof stored.token === 'string') {
             auth.restore(stored.token);
         }
 
         if (settings.live) {
-            await this.setStateAsync('info.pushConnected', false, true);
-            await this.endInterruptedCooking();
             this.live = new LiveTracker(this.timers, Date.now, (id, values) =>
                 this.chainLive(() => this.writeLive(id, values)),
             );
@@ -160,16 +179,17 @@ class Cookidoo extends utils.Adapter {
                 },
                 saveCredentials: json => void this.writeSecret('session.fcmCredentials', json),
                 onMessage: (data, payload) => this.onPush(data, payload),
-                onConnected: connected => void this.setStatus('info.pushConnected', connected),
+                onConnected: connected => {
+                    this.pushConnected = connected;
+                    void this.setStatus('info.pushConnected', connected);
+                },
                 log: this.log,
             });
         }
         this.api = new Api(http, auth, settings.locale);
-        for (const area of AREAS) {
-            if (settings[area]) {
-                for (const def of AREA_STATES[area].filter(d => d.write)) {
-                    await this.subscribeStatesAsync(def.id);
-                }
+        for (const def of AREAS.filter(area => settings[area]).flatMap(area => AREA_STATES[area])) {
+            if (def.write && !this.stopped) {
+                await this.subscribeStatesAsync(def.id);
             }
         }
         await this.cycle();
@@ -178,18 +198,23 @@ class Cookidoo extends utils.Adapter {
     private onUnload(callback: () => void): void {
         this.stopped = true;
         this.clearTimeout(this.pollTimer);
-        this.queue.stop();
         this.live?.stop();
+        // From here on only the push token can be removed, with a refreshed login if needed.
+        this.http?.close(true);
         // Adapter timers do not start during unload; AbortSignal.timeout bounds the wait.
         const deadline = new Promise<void>(resolve =>
             AbortSignal.timeout(UNLOAD_WAIT_MS).addEventListener('abort', () => resolve()),
         );
         const cleanup = Promise.allSettled([
             this.push?.stop(true),
+            this.queue.stop(),
             this.setStatus('info.connection', false),
             this.settings?.live ? this.setStatus('info.pushConnected', false) : undefined,
         ]);
-        void Promise.race([cleanup, deadline]).finally(callback);
+        void Promise.race([cleanup, deadline]).finally(() => {
+            this.http?.close();
+            callback();
+        });
     }
 
     /**
@@ -228,7 +253,31 @@ class Cookidoo extends utils.Adapter {
         }
     }
 
+    /**
+     * Writes a changed value, unless the unload began.
+     *
+     * @param id state ID
+     * @param value value
+     */
+    private async write(id: string, value: ioBroker.StateValue): Promise<void> {
+        if (!this.stopped) {
+            await this.setStateChangedAsync(id, value, true);
+        }
+    }
+
     // ---- objects
+
+    /**
+     * Creates a missing object, unless the unload began.
+     *
+     * @param id object ID
+     * @param object the object
+     */
+    private async ensureObject(id: string, object: ioBroker.SettableObject): Promise<void> {
+        if (!this.stopped) {
+            await this.setObjectNotExistsAsync(id, object);
+        }
+    }
 
     private async ensureState(prefix: string, def: StateDef): Promise<void> {
         const common: ioBroker.StateCommon = {
@@ -244,11 +293,11 @@ class Cookidoo extends utils.Adapter {
         if (def.states) {
             common.states = def.states;
         }
-        await this.setObjectNotExistsAsync(`${prefix}${def.id}`, { type: 'state', common, native: {} });
+        await this.ensureObject(`${prefix}${def.id}`, { type: 'state', common, native: {} });
     }
 
     private async createObjects(settings: Settings): Promise<void> {
-        await this.setObjectNotExistsAsync('session', {
+        await this.ensureObject('session', {
             type: 'channel',
             common: { name: CHANNELS.session },
             native: {},
@@ -258,7 +307,7 @@ class Cookidoo extends utils.Adapter {
         }
         for (const area of AREAS) {
             if (settings[area]) {
-                await this.setObjectNotExistsAsync(area, {
+                await this.ensureObject(area, {
                     type: 'channel',
                     common: { name: CHANNELS[area] },
                     native: {},
@@ -273,7 +322,7 @@ class Cookidoo extends utils.Adapter {
         if (settings.live) {
             await this.ensureState('', PUSH_STATE);
             // A folder: devices must not lie below a channel.
-            await this.setObjectNotExistsAsync('appliances', {
+            await this.ensureObject('appliances', {
                 type: 'folder',
                 common: { name: CHANNELS.appliances },
                 native: {},
@@ -290,7 +339,7 @@ class Cookidoo extends utils.Adapter {
      * @param id area, `appliances` or `info.pushConnected`
      */
     private async removeOwn(id: string): Promise<void> {
-        if (await this.getObjectAsync(id)) {
+        if ((await this.getObjectAsync(id)) && !this.stopped) {
             await this.delObjectAsync(id, { recursive: true });
             this.log.info(`Removed ${id}: switched off in the instance settings.`);
         }
@@ -301,7 +350,7 @@ class Cookidoo extends utils.Adapter {
             return;
         }
         const name = this.models.length === 1 ? `Thermomix ${this.models[0]}` : 'Thermomix';
-        await this.setObjectNotExistsAsync(`appliances.${id}`, { type: 'device', common: { name }, native: {} });
+        await this.ensureObject(`appliances.${id}`, { type: 'device', common: { name }, native: {} });
         for (const def of APPLIANCE_STATES) {
             await this.ensureState(`appliances.${id}.`, def);
         }
@@ -333,7 +382,15 @@ class Cookidoo extends utils.Adapter {
         /** Unload began, or a command found the credentials rejected. */
         const over = (): boolean => this.stopped || this.api !== api;
         const results: boolean[] = [];
+        /** The failure was already reported as a problem of the live state. */
+        let reported = false;
         try {
+            for (const area of AREAS) {
+                if (settings[area] && !over()) {
+                    results.push(await this.loadArea(area));
+                }
+            }
+            // After the lists, which do not depend on it; before the live state, which names appliances.
             if (!over() && Date.now() - this.accountAt >= DAY_MS) {
                 const account = [await this.loadSubscription(api), !over() && (await this.loadModels(api))];
                 results.push(...account);
@@ -341,15 +398,11 @@ class Cookidoo extends utils.Adapter {
                     this.accountAt = Date.now();
                 }
             }
-            for (const area of AREAS) {
-                if (settings[area] && !over()) {
-                    results.push(await this.loadArea(area));
-                }
-            }
             if (settings.live && !over()) {
                 results.push(await this.ensurePush(api));
             }
-            if (allFailed(results)) {
+            if (allFailed(results) && !(this.onlyLive && this.pushConnected && this.push?.registered)) {
+                reported = this.onlyLive;
                 throw new CookidooError('request', 'no request of this cycle succeeded');
             }
         } catch (e) {
@@ -362,11 +415,11 @@ class Cookidoo extends utils.Adapter {
             }
             this.backoffMs = nextBackoff(this.backoffMs);
             const message = `${errorText(e)}. Next attempt in ${this.backoffMs / 60_000} min.`;
-            if (!this.outage) {
+            if (this.outage || reported) {
+                this.log.debug(`Cookidoo still not usable: ${message}`);
+            } else {
                 this.outage = true;
                 this.log.warn(`Cookidoo not usable: ${message}`);
-            } else {
-                this.log.debug(`Cookidoo still not usable: ${message}`);
             }
             await this.setStatus('info.connection', false);
             return this.backoffMs;
@@ -376,14 +429,23 @@ class Cookidoo extends utils.Adapter {
         }
         // Without any request (all areas off, account still fresh) the last result stands.
         if (results.length) {
-            this.backoffMs = undefined;
-            if (this.outage) {
-                this.outage = false;
-                this.log.info('Cookidoo is usable again.');
-            }
-            await this.setStatus('info.connection', true);
+            await this.reportSuccess();
         }
         return settings.pollMinutes * 60_000;
+    }
+
+    /** No list is switched on, so the live state alone decides about `info.connection`. */
+    private get onlyLive(): boolean {
+        return !AREAS.some(area => this.settings?.[area]);
+    }
+
+    private async reportSuccess(): Promise<void> {
+        this.backoffMs = undefined;
+        if (this.outage) {
+            this.outage = false;
+            this.log.info('Cookidoo is usable again.');
+        }
+        await this.setStatus('info.connection', true);
     }
 
     private warnOnce(message: string): void {
@@ -401,13 +463,14 @@ class Cookidoo extends utils.Adapter {
      *
      * @param label what is updated, for the log
      * @param work the update
+     * @param optional true: being refused (403) costs only this update
      */
-    private async guarded(label: string, work: () => Promise<void>): Promise<boolean> {
+    private async guarded(label: string, work: () => Promise<void>, optional = false): Promise<boolean> {
         try {
             await work();
             return true;
         } catch (e) {
-            if (isOutage(e) || isAuth(e)) {
+            if (isAuth(e) || (isOutage(e) && !(optional && isForbidden(e)))) {
                 throw e;
             }
             this.warnOnce(`${label} not updated, previous values kept: ${errorText(e)}`);
@@ -416,22 +479,30 @@ class Cookidoo extends utils.Adapter {
     }
 
     private loadSubscription(api: Api): Promise<boolean> {
-        return this.guarded('Subscription', async () => {
-            const raw = await api.subscriptions();
-            this.raw.subscriptions = raw;
-            const sub = parseSubscriptions(raw);
-            this.subscriptionLevel = sub.level;
-            await this.setStateChangedAsync('info.subscriptionActive', sub.active, true);
-            await this.setStateChangedAsync('info.subscriptionLevel', sub.level, true);
-            await this.setStateChangedAsync('info.subscriptionExpires', sub.expires, true);
-        });
+        return this.guarded(
+            'Subscription',
+            async () => {
+                const raw = await api.subscriptions();
+                this.raw.subscriptions = raw;
+                const sub = parseSubscriptions(raw);
+                this.subscriptionLevel = sub.level;
+                await this.write('info.subscriptionActive', sub.active);
+                await this.write('info.subscriptionLevel', sub.level);
+                await this.write('info.subscriptionExpires', sub.expires);
+            },
+            true,
+        );
     }
 
     private loadModels(api: Api): Promise<boolean> {
-        return this.guarded('Appliance models', async () => {
-            this.models = parseModels(await api.devices());
-            await this.setStateChangedAsync('info.devices', this.models.join(', '), true);
-        });
+        return this.guarded(
+            'Appliance models',
+            async () => {
+                this.models = parseModels(await api.devices());
+                await this.write('info.devices', this.models.join(', '));
+            },
+            true,
+        );
     }
 
     private loadArea(area: Area): Promise<boolean> {
@@ -440,7 +511,7 @@ class Cookidoo extends utils.Adapter {
 
     private async fetchArea(area: Area): Promise<void> {
         const { api, settings } = this;
-        if (!api || !settings) {
+        if (!api || !settings || this.stopped) {
             return;
         }
         const latest = this.fetches.start(area);
@@ -530,7 +601,7 @@ class Cookidoo extends utils.Adapter {
                 return;
             }
             for (const [key, val] of Object.entries(values)) {
-                await this.setStateChangedAsync(`${area}.${key}`, val, true);
+                await this.write(`${area}.${key}`, val);
             }
         });
     }
@@ -583,6 +654,10 @@ class Cookidoo extends utils.Adapter {
             const credentials = await this.readSecret('session.fcmCredentials');
             if (!this.stopped && this.api) {
                 await this.push?.start(credentials);
+                // The registration is a call to Cookidoo, and the only one that counts without lists.
+                if (this.push?.registered && this.onlyLive) {
+                    await this.reportSuccess();
+                }
             }
         } catch (e) {
             if (this.stopped || !this.api) {
@@ -624,10 +699,12 @@ class Cookidoo extends utils.Adapter {
             this.log.debug('Ignored a push without a usable appliance ID or cook state.');
             return;
         }
+        const receivedAt = Date.now();
         this.chainLive(async () => {
             await this.ensureAppliance(state.id);
+            // Queues the write of the values, so lastUpdate is written after them.
             this.live?.apply(state);
-            await this.setStateAsync(`appliances.${state.id}.lastUpdate`, Date.now(), true);
+            this.chainLive(() => this.write(`appliances.${state.id}.lastUpdate`, receivedAt));
         });
     }
 
@@ -637,7 +714,7 @@ class Cookidoo extends utils.Adapter {
 
     private async writeLive(id: string, values: Partial<LiveValues>): Promise<void> {
         for (const [key, val] of Object.entries(values)) {
-            await this.setStateChangedAsync(`appliances.${id}.${key}`, val, true);
+            await this.write(`appliances.${id}.${key}`, val);
         }
     }
 
@@ -702,7 +779,7 @@ class Cookidoo extends utils.Adapter {
         if ('error' in parsed) {
             return fail(parsed.error);
         }
-        const queued = this.queue.push(async () => {
+        const run = async (): Promise<void> => {
             // Read here: the credentials may have been rejected while the command waited.
             const { api } = this;
             if (!api) {
@@ -712,7 +789,7 @@ class Cookidoo extends utils.Adapter {
             try {
                 ({ id } = await runCommand(parsed.command, { api, now: Date.now }));
             } catch (e) {
-                fail(errorText(e));
+                fail(this.stopped ? 'adapter is stopping, the command may have been carried out' : errorText(e));
                 if (isAuth(e)) {
                     await this.rejectCredentials(e);
                 }
@@ -728,8 +805,8 @@ class Cookidoo extends utils.Adapter {
                     this.log.debug(`Refresh after ${name} failed: ${errorText(e)}`);
                 }
             }
-        });
-        if (!queued) {
+        };
+        if (!this.queue.push(run, () => fail('adapter is stopping'))) {
             fail(this.stopped ? 'adapter is stopping' : 'too many commands waiting');
         }
     }
@@ -753,7 +830,7 @@ class Cookidoo extends utils.Adapter {
     }
 
     private async diagnostics(): Promise<{ result: string } | { error: string }> {
-        if (!this.api) {
+        if (!this.api || this.stopped) {
             return { error: text(this.lang, 'notConnected') };
         }
         try {
@@ -811,7 +888,7 @@ class Cookidoo extends utils.Adapter {
             return state.val;
         }
         const id = randomUUID();
-        await this.setStateAsync('session.mobileAppId', id, true);
+        await this.write('session.mobileAppId', id);
         return id;
     }
 }

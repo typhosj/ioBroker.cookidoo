@@ -284,11 +284,14 @@ describe('live', () => {
         });
     });
 
-    it('turns a cooking state stored by an earlier run stale', () => {
+    it('ends a cooking state stored by an earlier run', () => {
         for (const status of ['running', 'paused']) {
             expect(restartValues(status), status).to.deep.equal({ status: 'stale', active: false });
         }
-        for (const status of ['idle', 'done', 'acknowledged', 'stale', '', 'RUNNING', null, undefined, 1]) {
+        for (const status of ['done', 'acknowledged']) {
+            expect(restartValues(status), status).to.deep.equal(CLEARED);
+        }
+        for (const status of ['idle', 'stale', '', 'RUNNING', null, undefined, 1]) {
             expect(restartValues(status), String(status)).to.equal(undefined);
         }
     });
