@@ -20,7 +20,7 @@ export interface HttpRequest {
 }
 
 /** A fully read answer. */
-export interface HttpResponse {
+interface HttpResponse {
     /** HTTP status. */
     status: number;
     /** URL of the answer that was returned (after followed redirects). */
@@ -31,7 +31,7 @@ export interface HttpResponse {
     text: string;
 }
 
-/** Per-request timeout. */
+/** Timeout of one request; every followed redirect is a request of its own. */
 export const TIMEOUT_MS = 15_000;
 /** Largest accepted body. */
 export const MAX_BYTES = 2 * 1024 * 1024;
@@ -143,10 +143,19 @@ function reason(error: unknown): string {
     return error instanceof Error && /^[A-Za-z]{1,40}$/.test(error.name) ? error.name : 'unknown error';
 }
 
+/** A running request. */
+interface Run {
+    /** Ends the request, on a timeout or on `close`. */
+    controller: AbortController;
+    signOff: boolean;
+    /** Lets go of the current timeout. Its reference to the timeout keeps that from being collected. */
+    disarm: () => void;
+}
+
 /** fetch with timeout, size cap, cookie jar and hand-followed redirects. */
 export class Http {
     public readonly jar = new CookieJar();
-    private readonly running = new Set<{ controller: AbortController; signOff: boolean }>();
+    private readonly running = new Set<Run>();
     private closed: 'no' | 'all but the sign-off' | 'yes' = 'no';
 
     // Looked up at call time, so the integration test's preload can replace global fetch.
@@ -171,6 +180,11 @@ export class Http {
         }
     }
 
+    /** True once `close` was called: requests may fail because of the unload. */
+    public get closing(): boolean {
+        return this.closed !== 'no';
+    }
+
     private allows(signOff: boolean): boolean {
         return this.closed === 'no' || (signOff && this.closed !== 'yes');
     }
@@ -182,19 +196,38 @@ export class Http {
      * @param req method, headers, body and redirect handling
      */
     public async request(url: string, req: HttpRequest = {}): Promise<HttpResponse> {
-        const run = { controller: new AbortController(), signOff: req.signOff === true };
+        const run: Run = {
+            controller: new AbortController(),
+            signOff: req.signOff === true,
+            disarm: () => undefined,
+        };
         if (!this.allows(run.signOff)) {
             run.controller.abort();
         }
         this.running.add(run);
         try {
-            return await this.send(url, req, run.controller.signal);
+            return await this.send(url, req, run);
         } finally {
+            run.disarm();
             this.running.delete(run);
         }
     }
 
-    private async send(url: string, req: HttpRequest, closed: AbortSignal): Promise<HttpResponse> {
+    /**
+     * Gives the next request of a run the full time. No `AbortSignal.any`: before Node 22.15 the garbage
+     * collector removes a timeout that only `any` refers to, and it never fires.
+     *
+     * @param run the running request
+     */
+    private arm(run: Run): void {
+        run.disarm();
+        const timeout = AbortSignal.timeout(TIMEOUT_MS);
+        const expire = (): void => run.controller.abort(timeout.reason);
+        timeout.addEventListener('abort', expire);
+        run.disarm = () => timeout.removeEventListener('abort', expire);
+    }
+
+    private async send(url: string, req: HttpRequest, run: Run): Promise<HttpResponse> {
         let current = url;
         let method = (req.method ?? 'GET').toUpperCase();
         let body: string | URLSearchParams | undefined = req.json !== undefined ? JSON.stringify(req.json) : req.body;
@@ -203,7 +236,7 @@ export class Http {
             headers['content-type'] = 'application/json';
         }
         for (let hop = 0; ; hop++) {
-            const response = await this.once(current, method, headers, body, closed);
+            const response = await this.once(current, method, headers, body, run);
             const location = response.headers.get('location');
             const redirect = response.status >= 300 && response.status <= 399 && location;
             if (!req.follow || !redirect) {
@@ -254,18 +287,19 @@ export class Http {
         method: string,
         headers: Record<string, string>,
         body: string | URLSearchParams | undefined,
-        closed: AbortSignal,
+        run: Run,
     ): Promise<Response> {
         const cookie = this.jar.header(url);
         let response: Response;
         try {
-            closed.throwIfAborted();
+            run.controller.signal.throwIfAborted();
+            this.arm(run);
             response = await this.fetchFn(url, {
                 method,
                 headers: cookie ? { ...headers, cookie } : headers,
                 body,
                 redirect: 'manual',
-                signal: AbortSignal.any([AbortSignal.timeout(TIMEOUT_MS), closed]),
+                signal: run.controller.signal,
             });
         } catch (error) {
             throw new CookidooError('request', `${where(method, url)} failed: ${reason(error)}`);

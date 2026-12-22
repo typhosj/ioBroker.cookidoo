@@ -1,6 +1,7 @@
 import { expect } from 'chai';
+import { mock } from 'node:test';
 import { fakeFetch, response } from '../../test/fakes';
-import { CookieJar, Http, readCapped } from './http';
+import { CookieJar, Http, TIMEOUT_MS, readCapped } from './http';
 import { CookidooError } from './util';
 
 describe('http', () => {
@@ -83,7 +84,79 @@ describe('http', () => {
         expect(await readCapped(response({ body: 'small' }), 1000)).to.equal('small');
     });
 
-    it('passes a timeout signal to fetch', async () => {
+    describe('timeout and close()', () => {
+        let timeouts: { ms: number; expire: () => void }[];
+        let signal: AbortSignal;
+
+        beforeEach(() => {
+            timeouts = [];
+            mock.method(AbortSignal, 'timeout', (ms: number) => {
+                const c = new AbortController();
+                timeouts.push({ ms, expire: () => c.abort(new DOMException('SECRET', 'TimeoutError')) });
+                return c.signal;
+            });
+        });
+        afterEach(() => mock.reset());
+
+        const aborted = (reject: (reason: Error) => void): void =>
+            signal.addEventListener('abort', () => reject(signal.reason as Error));
+        const fetchThatHangs =
+            (during: string) =>
+            (_url: string, init: RequestInit): Promise<Response> => {
+                signal = init.signal as AbortSignal;
+                if (during === 'headers') {
+                    return new Promise((_resolve, reject) => aborted(reject));
+                }
+                const body = new ReadableStream({
+                    start(controller) {
+                        controller.enqueue(new Uint8Array([1]));
+                        aborted(reason => controller.error(reason));
+                    },
+                });
+                return Promise.resolve({ status: 200, headers: new Headers(), body } as Response);
+            };
+
+        for (const during of ['headers', 'body']) {
+            for (const [by, shown] of [
+                ['the timeout', 'TimeoutError'],
+                ['close()', 'AbortError'],
+            ]) {
+                it(`${by} ends a request that waits for the ${during}`, async () => {
+                    const http = new Http(fetchThatHangs(during));
+                    const failed = http.request('https://a.example/path?code=SECRET').catch((e: unknown) => e);
+                    await new Promise(resolve => setImmediate(resolve));
+                    expect(timeouts.map(t => t.ms)).to.deep.equal([TIMEOUT_MS]);
+                    if (by === 'close()') {
+                        http.close();
+                    } else {
+                        timeouts[0].expire();
+                    }
+                    const error = await failed;
+                    expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'request');
+                    expect((error as Error).message).to.equal(`GET a.example/path failed: ${shown}`);
+                });
+            }
+        }
+
+        it('gives every redirect hop its own timeout and lets go of it afterwards', async () => {
+            const signals: AbortSignal[] = [];
+            const f = fakeFetch(req =>
+                req.url.endsWith('/a') ? { status: 302, headers: { location: '/b' } } : { body: 'done' },
+            );
+            const http = new Http((url, init) => {
+                // The timeout of the hop before no longer counts.
+                timeouts.at(-2)?.expire();
+                signals.push(init.signal as AbortSignal);
+                return f.fetch(url, init);
+            });
+            expect((await http.request('https://a.example/a', { follow: true })).text).to.equal('done');
+            expect(timeouts).to.have.length(2);
+            timeouts[1].expire();
+            expect(signals.map(s => s.aborted)).to.deep.equal([false, false]);
+        });
+    });
+
+    it('passes an abort signal to fetch', async () => {
         let signal: AbortSignal | null | undefined;
         await new Http((_url, init) => {
             signal = init.signal;
