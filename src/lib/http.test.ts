@@ -124,4 +124,16 @@ describe('http', () => {
         expect(f.requests[1].headers.authorization).to.equal(undefined);
         expect(f.requests[2].headers.authorization).to.equal(undefined);
     });
+
+    it('turns a malformed redirect target into a parse error without the query string', async () => {
+        const f = fakeFetch(() => ({ status: 302, headers: { location: 'https://[bad?code=SECRET' } }));
+        const error = await new Http(f.fetch)
+            .request('https://a.example/path?code=SECRET', { follow: true })
+            .catch((e: unknown) => e);
+        expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'parse');
+        expect((error as Error).message)
+            .to.contain('a.example/path')
+            .and.not.contain('SECRET');
+        expect(f.requests).to.have.length(1);
+    });
 });

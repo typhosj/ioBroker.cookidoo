@@ -165,6 +165,9 @@ export class Http {
             if (hop >= MAX_REDIRECTS) {
                 throw new CookidooError('request', `${where(method, url)}: too many redirects`);
             }
+            if (!URL.canParse(location, current)) {
+                throw new CookidooError('parse', `${where(method, current)}: malformed redirect target`);
+            }
             const next = new URL(location, current);
             if (next.origin !== new URL(current).origin) {
                 for (const name of Object.keys(headers)) {
