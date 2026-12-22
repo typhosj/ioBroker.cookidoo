@@ -492,6 +492,24 @@ describe('main', () => {
             expect(h.requests).to.have.length(before);
         });
 
+        it('answers recipe details without fetching a list again, also with the recipes switched off', async () => {
+            const h = new Harness({ ...LISTS_OFF, live: false });
+            h.intercept = on({ '/recipes/recipe/de-DE/r166987': { body: fixture('recipe-details.json') as object } });
+            await h.start();
+            const before = h.requests.length;
+            h.send('recipes.details', { recipe: 'r166987' });
+            await settle();
+            const [answer] = h.answers as { ok: boolean; recipe: { title: string; url: string } }[];
+            expect(answer.ok).to.equal(true);
+            expect(answer.recipe.title).to.equal('Spaghetti alle vongole');
+            expect(answer.recipe.url).to.equal('https://cookidoo.de/recipes/recipe/de-DE/r166987');
+            expect(h.requests).to.have.length(before + 1);
+            h.intercept = on({ '/recipes/recipe/de-DE/r1': { body: { id: 'r1' } } });
+            h.send('recipes.details', { recipe: 'r1' });
+            await settle();
+            expect(h.answers[1]).to.deep.equal({ ok: false, error: 'recipe details have no ID or title' });
+        });
+
         it('searches recipes from the state and with sendTo', async () => {
             const h = await new Harness({ shoppingList: false, recipes: false }).start();
             const before = h.requests.length;

@@ -189,6 +189,25 @@ export class Api {
         return this.rel('GET', 'recipe:details', { id });
     }
 
+    /**
+     * Details of an own recipe.
+     *
+     * @param id ID of the addressed object
+     */
+    public ownRecipeDetails(id: string): Promise<unknown> {
+        return this.rel('GET', 'customer-recipes:recipe-details', { id }, { accept: CUSTOM_RECIPES_ACCEPT });
+    }
+
+    /**
+     * The address of a recipe page on the Cookidoo site.
+     *
+     * @param ref the recipe
+     */
+    public async recipeUrl(ref: RecipeRef): Promise<string> {
+        const rel = ref.custom ? 'customer-recipes:recipe-details' : 'recipe:details';
+        return `${this.locale.origin}/${await this.path(rel, { id: ref.id })}`;
+    }
+
     // ---- shopping list
 
     /**
@@ -304,7 +323,7 @@ export class Api {
      * @param servings serving size of the copy
      */
     public async copyRecipe(id: string, servings: number): Promise<unknown> {
-        const recipeUrl = `${this.locale.origin}/${await this.path('recipe:details', { id })}`;
+        const recipeUrl = await this.recipeUrl({ id, custom: false });
         return this.rel('POST', 'customer-recipes:recipe-create', {}, { json: { recipeUrl, servingSize: servings } });
     }
 

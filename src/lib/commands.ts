@@ -4,9 +4,12 @@ import { LOCALES } from './locales';
 import {
     createdId,
     MAX_HITS,
+    parseOwnDetails,
+    parseRecipeDetails,
     parseSearch,
     parseShopping,
     servingsOf,
+    type RecipeDetails,
     type SearchHit,
     type ShoppingItem,
 } from './mapping';
@@ -123,14 +126,16 @@ export interface CommandResult {
     id?: string;
     /** Hits of a search */
     recipes?: SearchHit[];
+    /** Details of one recipe with the address of its page */
+    recipe?: RecipeDetails & { url: string };
 }
 
 /** Everything that makes up one command; `A` are its validated values. */
 interface Definition<A extends object> {
     /** The area it changes, fetched again after it ran; undefined when it changes nothing */
     area: Area | undefined;
-    /** ID of the state that runs it, when that is not the command name */
-    state?: string;
+    /** ID of the state that runs it, when that is not the command name; null: only `sendTo` runs it */
+    state?: string | null;
     /** Field of the message a written state value stands for; `json`: the text is the whole message */
     field: 'name' | 'item' | 'recipe' | 'title' | 'collection' | 'query' | 'json' | 'none';
     /** The state also takes the whole message as a JSON object */
@@ -310,6 +315,21 @@ const DEFINITIONS = {
             return {};
         },
     }),
+    'recipes.details': define({
+        area: undefined,
+        state: null,
+        field: 'recipe',
+        parse: message => {
+            const recipe = parseRecipe(message.recipe);
+            return recipe ? { recipe } : 'recipe';
+        },
+        run: async ({ recipe }, { api }) => {
+            const details = recipe.custom
+                ? parseOwnDetails(await api.ownRecipeDetails(recipe.id))
+                : parseRecipeDetails(await api.recipeDetails(recipe.id));
+            return { recipe: { ...details, url: await api.recipeUrl(recipe) } };
+        },
+    }),
     'recipes.copy': define({
         area: 'recipes',
         field: 'recipe',
@@ -391,11 +411,14 @@ export function isCommand(name: string): name is CommandName {
  * @param stateId state ID relative to the instance
  */
 export function commandOfState(stateId: string): CommandName | undefined {
-    return COMMANDS.find(name => (definitionOf(name).state ?? name) === stateId);
+    return COMMANDS.find(name => {
+        const { state = name } = definitionOf(name);
+        return state === stateId;
+    });
 }
 
 /**
- * The area a command changes, fetched again after it ran; undefined for the search, which changes nothing.
+ * The area a command changes, fetched again after it ran; undefined for one that only reads.
  *
  * @param name command name
  */

@@ -14,6 +14,7 @@ import {
     parseCommand,
     parseRecipe,
     runCommand,
+    type CommandResult,
 } from './commands';
 import { Http } from './http';
 import { parseShopping } from './mapping';
@@ -25,16 +26,19 @@ const ULID = '01K2CTJ9Y1BABRG5MXK44CFZS4';
 describe('commands', () => {
     it('knows exactly the command states', () => {
         const writable = AREAS.flatMap(area => AREA_STATES[area]).filter(def => def.write);
-        expect([...COMMANDS].sort()).to.deep.equal([...writable.map(def => def.id), 'search.recipes'].sort());
+        const readOnly = ['search.recipes', 'recipes.details'];
+        expect([...COMMANDS].sort()).to.deep.equal([...writable.map(def => def.id), ...readOnly].sort());
         expect(isCommand('shoppingList.addItem')).to.equal(true);
         expect(isCommand('shoppingList.json')).to.equal(false);
         expect(isCommand('toString')).to.equal(false);
         expect(writable.map(def => commandOfState(def.id))).to.deep.equal(writable.map(def => def.id));
         expect(commandOfState('search.query')).to.equal('search.recipes');
         expect(commandOfState('search.recipes')).to.equal(undefined);
+        expect(commandOfState('recipes.details')).to.equal(undefined);
         expect(commandOfState('shoppingList.json')).to.equal(undefined);
         expect(areaOf('calendar.addRecipe')).to.equal('calendar');
         expect(areaOf('search.recipes')).to.equal(undefined);
+        expect(areaOf('recipes.details')).to.equal(undefined);
     });
 
     it('accepts recipe IDs, own recipe IDs and Cookidoo URLs only', () => {
@@ -192,6 +196,15 @@ describe('commands', () => {
         }
     });
 
+    it('takes one recipe for the details', () => {
+        expect(parseCommand('recipes.details', { recipe: ' r1 ' }, TODAY)).to.deep.equal({
+            command: { name: 'recipes.details', recipe: { id: 'r1', custom: false } },
+        });
+        for (const recipe of [undefined, null, 5, '', 'col1', 'https://evil.example/r1']) {
+            expect(parseCommand('recipes.details', { recipe }, TODAY)).to.deep.equal({ error: 'invalid recipe' });
+        }
+    });
+
     it('runs commands against the API', async () => {
         const f = fakeFetch(req => {
             if (req.url.endsWith('/.well-known/home')) {
@@ -211,6 +224,9 @@ describe('commands', () => {
             }
             if (req.url.includes('/recipes/recipe/de-DE/r166987')) {
                 return { body: fixture('recipe-details.json') as object };
+            }
+            if (req.url.endsWith(`/created-recipes/de-DE/${ULID}`) && req.method === 'GET') {
+                return { body: fixture('own-recipe-details.json') as object };
             }
             if (req.url === 'https://cookidoo.de/created-recipes/de-DE' && req.method === 'POST') {
                 return { body: { recipeId: ULID } };
@@ -233,7 +249,7 @@ describe('commands', () => {
             origin: 'https://cookidoo.de',
         });
         const deps = { api, now: () => 1_766_300_000_000 };
-        const run = async (name: Parameters<typeof parseCommand>[0], message: unknown): Promise<{ id?: string }> => {
+        const run = async (name: Parameters<typeof parseCommand>[0], message: unknown): Promise<CommandResult> => {
             const parsed = parseCommand(name, message, TODAY);
             if ('error' in parsed) {
                 throw new Error(parsed.error);
@@ -255,6 +271,12 @@ describe('commands', () => {
         expect(last()).to.equal(
             'POST /created-recipes/de-DE {"recipeUrl":"https://cookidoo.de/recipes/recipe/de-DE/r166987","servingSize":4}',
         );
+        const cookidoo = (await run('recipes.details', { recipe: 'r166987' })).recipe;
+        expect(cookidoo?.title).to.equal('Spaghetti alle vongole');
+        expect(cookidoo?.url).to.equal('https://cookidoo.de/recipes/recipe/de-DE/r166987');
+        const own = (await run('recipes.details', { recipe: ULID })).recipe;
+        expect(own?.title).to.equal('Vongole alla marinara');
+        expect(own?.url).to.equal(`https://cookidoo.de/created-recipes/de-DE/${ULID}`);
         let error: unknown;
         await run('shoppingList.removeRecipe', { recipe: 'r1' }).catch((e: unknown) => (error = e));
         expect(error).to.be.instanceOf(CommandError);
@@ -262,7 +284,7 @@ describe('commands', () => {
         const milk = '01K2CVNM3EF659MNHP56H78SBZ';
         const sugar = '01K2CVNM3EF659MNHP56H78SC0';
         const flour = '01JBS24P4DVD34T4HS2KM292VT';
-        const own = '/organize/de-DE/api/custom-list';
+        const lists = '/organize/de-DE/api/custom-list';
         const managed = '/organize/de-DE/api/managed-list';
         const day = '/planning/de-DE/api/my-day';
         const owned = (list: string, id: string, isOwned: boolean): string =>
@@ -315,15 +337,20 @@ describe('commands', () => {
                 `DELETE ${day}/${TODAY}/recipes/${ULID}?recipeSource=CUSTOMER `,
                 ULID,
             ],
-            ['collections.create', { title: 'Fest' }, `POST ${own} {"title":"Fest"}`, 'NEWLIST'],
-            ['collections.remove', { collection: ULID }, `DELETE ${own}/${ULID} `, ULID],
+            ['collections.create', { title: 'Fest' }, `POST ${lists} {"title":"Fest"}`, 'NEWLIST'],
+            ['collections.remove', { collection: ULID }, `DELETE ${lists}/${ULID} `, ULID],
             [
                 'collections.addRecipe',
                 { collection: ULID, recipe: 'r1' },
-                `PUT ${own}/${ULID} {"recipeIds":["r1"]}`,
+                `PUT ${lists}/${ULID} {"recipeIds":["r1"]}`,
                 ULID,
             ],
-            ['collections.removeRecipe', { collection: ULID, recipe: 'r1' }, `DELETE ${own}/${ULID}/recipes/r1 `, ULID],
+            [
+                'collections.removeRecipe',
+                { collection: ULID, recipe: 'r1' },
+                `DELETE ${lists}/${ULID}/recipes/r1 `,
+                ULID,
+            ],
             ['collections.addManaged', { collection: 'col1' }, `POST ${managed} {"collectionId":"col1"}`, 'col1'],
             ['collections.removeManaged', { collection: 'col1' }, `DELETE ${managed}/col1 `, 'col1'],
         ];

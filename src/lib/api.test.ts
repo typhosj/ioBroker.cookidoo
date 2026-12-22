@@ -398,6 +398,7 @@ describe('api', () => {
             managedAccept,
         ],
         ['recipeDetails', api => api.recipeDetails('r1'), 'GET /recipes/recipe/de-DE/r1 ', json],
+        ['ownRecipeDetails', api => api.ownRecipeDetails(custom), `GET /created-recipes/de-DE/${custom} `, ownAccept],
         [
             'removeItems',
             api => api.removeItems(['I1', 'I2']),
