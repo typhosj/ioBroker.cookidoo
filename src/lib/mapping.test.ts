@@ -14,7 +14,9 @@ import {
     parseCollections,
     parseModels,
     parseMonitored,
+    parseOwnDetails,
     parseOwnRecipes,
+    parseRecipeDetails,
     parseSearch,
     parseShopping,
     parseSubscriptions,
@@ -249,6 +251,128 @@ describe('mapping', () => {
         ]);
         expect(recipesValues([]).count).to.equal(0);
         expect(() => parseOwnRecipes({ meta: {} })).to.throw(CookidooError);
+    });
+
+    it('reads the details of a Cookidoo recipe', () => {
+        const none = { quantityTo: null, preparation: null, optional: false };
+        expect(parseRecipeDetails(fixture('recipe-details.json'))).to.deep.equal({
+            id: 'r166987',
+            title: 'Spaghetti alle vongole',
+            image: picture('clams'),
+            totalTime: 1800,
+            activeTime: 600,
+            servings: 4,
+            servingsUnit: 'Portionen',
+            ingredients: [
+                {
+                    title: '',
+                    items: [
+                        { ...none, name: 'Olivenöl', quantity: 25, quantityTo: 30, unit: 'g', alternative: null },
+                        {
+                            name: 'Gewürzpaste',
+                            quantity: 1,
+                            quantityTo: null,
+                            unit: 'geh. TL',
+                            preparation: 'in Stücken',
+                            optional: true,
+                            alternative: { ...none, name: 'Brühe', quantity: 1, unit: 'Würfel' },
+                        },
+                        { ...none, name: 'Wasser', quantity: null, unit: null, alternative: null },
+                    ],
+                },
+            ],
+        });
+    });
+
+    it('reads recipe details without optional parts and refuses those without ID or title', () => {
+        const bare = { id: 'r1', title: 'X' };
+        const empty = {
+            ...bare,
+            image: null,
+            totalTime: null,
+            activeTime: null,
+            servings: null,
+            servingsUnit: null,
+            ingredients: null,
+        };
+        expect(parseRecipeDetails(bare)).to.deep.equal(empty);
+        for (const odd of [
+            { times: 'x', servingSize: 'x', recipeIngredientGroups: 'x' },
+            { times: [null, { type: 'totalTime' }], servingSize: {}, recipeIngredientGroups: [] },
+            { recipeIngredientGroups: [null, {}, { recipeIngredients: 'x' }, { recipeIngredients: [null, {}] }] },
+        ]) {
+            expect(parseRecipeDetails({ ...bare, ...odd }), JSON.stringify(odd)).to.deep.equal(empty);
+        }
+        for (const bad of [undefined, null, [], 'x', {}, { id: 'r1' }, { title: 'X' }, { id: 5, title: 'X' }]) {
+            expect(() => parseRecipeDetails(bad), JSON.stringify(bad)).to.throw(CookidooError);
+        }
+    });
+
+    it('reads odd amounts and caps ingredients and groups', () => {
+        const details = (recipeIngredientGroups: unknown): ReturnType<typeof parseRecipeDetails>['ingredients'] =>
+            parseRecipeDetails({ id: 'r1', title: 'X', recipeIngredientGroups }).ingredients;
+        const amount = (quantity: unknown): unknown[] => {
+            const line = details([{ recipeIngredients: [{ ingredientNotation: 'a', quantity }] }])?.[0].items[0];
+            return [line?.quantity, line?.quantityTo];
+        };
+        expect(amount({ from: 0, to: 5 })).to.deep.equal([5, null]);
+        expect(amount({ from: 5, to: 5 })).to.deep.equal([5, null]);
+        expect(amount({ from: 5 })).to.deep.equal([5, null]);
+        expect(amount({ value: 'x' })).to.deep.equal([null, null]);
+        expect(amount(undefined)).to.deep.equal([null, null]);
+        const lines = Array.from({ length: MAX_ENTRIES + 1 }, () => ({ ingredientNotation: 'a' }));
+        expect(details([{ recipeIngredients: lines }])?.[0].items).to.have.length(MAX_ENTRIES);
+        expect(details(lines.map(line => ({ recipeIngredients: [line] })))).to.have.length(MAX_ENTRIES);
+    });
+
+    it('reads the details of an own recipe in both forms', () => {
+        const line = { quantity: null, quantityTo: null, unit: null, preparation: null, optional: false };
+        const own = fixture('own-recipe-details.json') as { recipeContent: object };
+        const expected = {
+            id: '01K2CTJ9Y1BABRG5MXK44CFZS4',
+            title: 'Vongole alla marinara',
+            image: picture('clams'),
+            totalTime: 5400,
+            activeTime: 600,
+            servings: 6,
+            servingsUnit: null,
+            ingredients: [
+                {
+                    title: '',
+                    items: [
+                        { ...line, name: '130 g di cipolla', alternative: null },
+                        { ...line, name: '65 g di olio', alternative: null },
+                    ],
+                },
+            ],
+        };
+        expect(parseOwnDetails(own)).to.deep.equal(expected);
+        const listed = {
+            ...own.recipeContent,
+            totalTime: 5400,
+            prepTime: 600,
+            recipeYield: undefined,
+            yield: { value: 6 },
+            recipeIngredient: undefined,
+            ingredients: [{ type: 'INGREDIENT', text: '130 g di cipolla' }, null, {}, { text: '65 g di olio' }],
+        };
+        expect(parseOwnDetails({ ...own, recipeContent: listed })).to.deep.equal(expected);
+        for (const totalTime of ['PT', 'P1D', 'PT5', 'x', null, {}]) {
+            const odd = { name: 'X', totalTime, ingredients: 'x', yield: 'x' };
+            const parsed = parseOwnDetails({ recipeId: 'a', recipeContent: odd });
+            expect(parsed.totalTime, JSON.stringify(totalTime)).to.equal(null);
+            expect(parsed.ingredients).to.equal(null);
+            expect(parsed.servings).to.equal(null);
+        }
+        for (const bad of [
+            null,
+            {},
+            { recipeId: 'a' },
+            { recipeId: 'a', recipeContent: {} },
+            { recipeContent: { name: 'X' } },
+        ]) {
+            expect(() => parseOwnDetails(bad), JSON.stringify(bad)).to.throw(CookidooError);
+        }
     });
 
     it('reads collections and the page count', () => {

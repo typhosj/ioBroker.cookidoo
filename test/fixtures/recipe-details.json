@@ -1,1 +1,80 @@
-{ "id": "r166987", "title": "Spaghetti alle vongole", "servingSize": { "quantity": { "value": 4 }, "unitNotation": "Portionen" } }
+{
+    "id": "r166987",
+    "title": "Spaghetti alle vongole",
+    "descriptiveAssets": [
+        {
+            "type": "image",
+            "square": "https://assets.tmecosys.com/image/upload/{transformation}/img/recipe/clams"
+        }
+    ],
+    "times": [
+        {
+            "type": "activeTime",
+            "comment": "",
+            "quantity": {
+                "value": 600
+            }
+        },
+        {
+            "type": "totalTime",
+            "comment": "",
+            "quantity": {
+                "value": 1800
+            }
+        }
+    ],
+    "servingSize": {
+        "quantity": {
+            "value": 4
+        },
+        "unitNotation": "Portionen"
+    },
+    "recipeIngredientGroups": [
+        {
+            "title": "",
+            "recipeIngredients": [
+                {
+                    "localId": "i1",
+                    "optional": false,
+                    "quantity": {
+                        "from": 25,
+                        "to": 30
+                    },
+                    "preparation": "",
+                    "unitNotation": "g",
+                    "ingredientNotation": "Olivenöl"
+                },
+                {
+                    "localId": "i2",
+                    "optional": true,
+                    "quantity": {
+                        "value": 1
+                    },
+                    "preparation": "in Stücken",
+                    "unitNotation": "geh. TL",
+                    "ingredientNotation": "Gewürzpaste",
+                    "recipeAlternativeIngredient": {
+                        "localId": "i3",
+                        "optional": false,
+                        "quantity": {
+                            "value": 1
+                        },
+                        "preparation": "",
+                        "unitNotation": "Würfel",
+                        "ingredientNotation": "Brühe"
+                    }
+                },
+                {
+                    "localId": "i4",
+                    "optional": false,
+                    "quantity": {
+                        "value": 0
+                    },
+                    "preparation": "",
+                    "unitNotation": "",
+                    "ingredientNotation": "Wasser"
+                }
+            ]
+        }
+    ]
+}

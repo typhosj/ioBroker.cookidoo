@@ -692,6 +692,171 @@ export function servingsOf(raw: unknown): number | null {
     return size !== null && size > 0 ? Math.round(size) : null;
 }
 
+// ---- recipe details
+
+/** An ingredient of a recipe. */
+interface Ingredient {
+    /** Ingredient, for an own recipe the whole line including the amount */
+    name: string;
+    /** Amount, the lower bound of a range */
+    quantity: number | null;
+    /** Upper bound of a range */
+    quantityTo: number | null;
+    /** Unit of the amount */
+    unit: string | null;
+    /** How to prepare it, e.g. "in pieces" */
+    preparation: string | null;
+    /** Can be left out */
+    optional: boolean;
+}
+
+/** One line of the ingredient list. */
+interface IngredientLine extends Ingredient {
+    /** What can be used instead */
+    alternative: Ingredient | null;
+}
+
+/** Some ingredients of a recipe under one title. */
+interface IngredientGroup {
+    /** Group title, may be empty */
+    title: string;
+    /** Ingredients of the group */
+    items: IngredientLine[];
+}
+
+/** A recipe with its ingredients. */
+export interface RecipeDetails {
+    /** Recipe ID */
+    id: string;
+    /** Recipe title */
+    title: string;
+    /** Address of the picture */
+    image: string | null;
+    /** Seconds */
+    totalTime: number | null;
+    /** Working time in seconds */
+    activeTime: number | null;
+    /** Portions */
+    servings: number | null;
+    /** What `servings` counts, in the language of the account; null for an own recipe */
+    servingsUnit: string | null;
+    /** Null when Cookidoo sent none that can be read */
+    ingredients: IngredientGroup[] | null;
+}
+
+/**
+ * One ingredient without its alternative; undefined without name.
+ *
+ * @param raw untrusted entry of `recipeIngredients`
+ */
+function detailIngredient(raw: unknown): Ingredient | undefined {
+    const name = isRecord(raw) ? str(raw.ingredientNotation) : null;
+    if (!isRecord(raw) || !name) {
+        return undefined;
+    }
+    const lower = quantity(raw.quantity);
+    const upper = isRecord(raw.quantity) ? num(raw.quantity.to) || null : null;
+    return {
+        name,
+        quantity: lower ?? upper,
+        quantityTo: lower === null || lower === upper ? null : upper,
+        unit: str(raw.unitNotation, 50),
+        preparation: str(raw.preparation),
+        optional: raw.optional === true,
+    };
+}
+
+/**
+ * The ingredient groups that can be read; null when there is none.
+ *
+ * @param raw untrusted `recipeIngredientGroups`
+ */
+function ingredientGroups(raw: unknown): IngredientGroup[] | null {
+    const groups = cap(Array.isArray(raw) ? raw : []).flatMap((group: unknown): IngredientGroup[] => {
+        if (!isRecord(group) || !Array.isArray(group.recipeIngredients)) {
+            return [];
+        }
+        const items = cap(group.recipeIngredients).flatMap((entry: unknown): IngredientLine[] => {
+            const line = detailIngredient(entry);
+            const other = isRecord(entry) ? detailIngredient(entry.recipeAlternativeIngredient) : undefined;
+            return line ? [{ ...line, alternative: other ?? null }] : [];
+        });
+        return items.length ? [{ title: str(group.title) ?? '', items }] : [];
+    });
+    return groups.length ? groups : null;
+}
+
+/**
+ * Details of a Cookidoo recipe.
+ *
+ * @param raw answer of `recipe:details`
+ */
+export function parseRecipeDetails(raw: unknown): RecipeDetails {
+    const root = object(raw, 'recipe details');
+    const id = str(root.id);
+    const title = str(root.title);
+    if (!id || !title) {
+        throw new CookidooError('parse', 'recipe details have no ID or title');
+    }
+    const times = (Array.isArray(root.times) ? root.times : []).filter(isRecord);
+    const time = (type: string): number | null => {
+        const value = times.find(t => t.type === type)?.quantity;
+        return isRecord(value) ? num(value.value) : null;
+    };
+    return {
+        id,
+        title,
+        image: imageOf(root),
+        totalTime: time('totalTime'),
+        activeTime: time('activeTime'),
+        servings: servingsOf(root),
+        servingsUnit: isRecord(root.servingSize) ? str(root.servingSize.unitNotation, 50) : null,
+        ingredients: ingredientGroups(root.recipeIngredientGroups),
+    };
+}
+
+/**
+ * Seconds of a number or of an ISO 8601 duration such as "PT1H30M"; Cookidoo sends either for own recipes.
+ *
+ * @param value untrusted value
+ */
+function seconds(value: unknown): number | null {
+    const m = typeof value === 'string' ? /^PT(?=\d)(?:(\d{1,6})H)?(?:(\d{1,6})M)?(?:(\d{1,6})S)?$/.exec(value) : null;
+    return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : num(value);
+}
+
+/**
+ * Details of an own recipe. Its ingredients are lines of text, as strings or as `{text}`.
+ *
+ * @param raw answer of `customer-recipes:recipe-details`
+ */
+export function parseOwnDetails(raw: unknown): RecipeDetails {
+    const root = object(raw, 'own recipe');
+    const content = object(root.recipeContent, 'content of the own recipe');
+    const id = str(root.recipeId);
+    const title = str(content.name);
+    if (!id || !title) {
+        throw new CookidooError('parse', 'own recipe has no ID or title');
+    }
+    const lines = [content.recipeIngredient, content.ingredients].find(l => Array.isArray(l) && l.length);
+    const items = cap(Array.isArray(lines) ? lines : []).flatMap((line: unknown): IngredientLine[] => {
+        const name = str(isRecord(line) ? line.text : line);
+        const rest = { quantity: null, quantityTo: null, unit: null, preparation: null };
+        return name ? [{ name, ...rest, optional: false, alternative: null }] : [];
+    });
+    const servings = [content.recipeYield, content.yield].find(isRecord);
+    return {
+        id,
+        title,
+        image: imageOf(content),
+        totalTime: seconds(content.totalTime),
+        activeTime: seconds(content.prepTime),
+        servings: servings ? num(servings.value) || null : null,
+        servingsUnit: null,
+        ingredients: items.length ? [{ title: '', items }] : null,
+    };
+}
+
 /**
  * The ID of something the API just created, from the shapes Cookidoo answers with.
  *

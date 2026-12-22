@@ -1,0 +1,20 @@
+{
+    "recipeId": "01K2CTJ9Y1BABRG5MXK44CFZS4",
+    "authorId": "2d336b56-6c23-49bb-9543-5bdf0344eedf",
+    "status": "ACTIVE",
+    "workStatus": "PRIVATE",
+    "recipeContent": {
+        "name": "Vongole alla marinara",
+        "image": "https://assets.tmecosys.com/image/upload/{transformation}/img/recipe/clams",
+        "totalTime": "PT1H30M",
+        "prepTime": "PT10M",
+        "recipeYield": {
+            "value": 6,
+            "unitText": "portion"
+        },
+        "recipeIngredient": [
+            "130 g di cipolla",
+            "65 g di olio"
+        ]
+    }
+}
