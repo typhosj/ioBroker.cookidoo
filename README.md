@@ -40,7 +40,11 @@ As far as known, Vorwerk sends a message when cooking starts, pauses or ends, wh
 | Update interval (minutes) | 1 to 60, default 10. Applies to the lists; the live cooking state arrives on its own. |
 | Following weeks in the week plan | 0 to 4, default 1. With 0, only the current week is read. |
 
-If Cookidoo rejects the email address or password, the adapter logs an error and stays idle until you change the settings or restart the instance. If Cookidoo cannot be reached, it tries again after 1, 2, 5 and then every 15 minutes.
+If Cookidoo rejects the email address or password, the adapter logs an error and stays idle until you change the settings or restart the instance, because repeated attempts could lock your account. It does the same after three logins in a row that Cookidoo answered in an unexpected way. If email and password are correct, Vorwerk may have changed the login.
+
+If Cookidoo cannot be reached or the login fails for another reason, the adapter tries again after 1, 2, 5 and then every 15 minutes. After a failed login, commands do not log in earlier either; they fail with the same error until then.
+
+If Cookidoo refuses only one list (error 403), that list keeps its last values, the log shows one warning and everything else goes on.
 
 ## States
 
@@ -50,7 +54,7 @@ If Cookidoo rejects the email address or password, the adapter logs an error and
 | `info.pushConnected` | Connected to the push service for the live cooking state |
 | `info.subscriptionActive`, `.subscriptionLevel`, `.subscriptionExpires` | Your Cookidoo subscription, read once a day |
 | `info.devices` | Models of your appliances, e.g. `TM7`, read once a day |
-| `appliances.<id>.status` | `idle`, `running`, `paused`, `done`, `acknowledged` or `stale` |
+| `appliances.<id>.status` | `idle` (nothing to show), `running`, `paused`, `done`, `acknowledged` or `stale` |
 | `appliances.<id>.active` | `true` while `status` is `running` or `paused` |
 | `appliances.<id>.recipe`, `.recipeId` | What is cooking |
 | `appliances.<id>.step`, `.stepNumber`, `.stepTotal` | Current step, e.g. `5/9`, `5` and `9` |
@@ -70,6 +74,10 @@ If Cookidoo rejects the email address or password, the adapter logs an error and
 `<id>` is the first 12 characters of the appliance's remote monitoring ID. An appliance appears when Cookidoo lists it for remote monitoring or when its first message arrives.
 
 `status` becomes `stale`, and `active` becomes `false`, when an expected message did not arrive in time or when the adapter was restarted while something was cooking. The next message corrects it.
+
+`status` becomes `idle` at the time Cookidoo sends for removing the display, or when the adapter was restarted after `done` or `acknowledged`. `active` is then `false` and all other values except `lastUpdate` are empty (`null`).
+
+If the push service cannot be reached, the log shows one warning. Then check whether your firewall blocks outgoing TCP port 5228 to `mtalk.google.com`.
 
 The states below `session` hold the encrypted login and push registration. The adapter writes them; do not change them.
 
@@ -138,7 +146,7 @@ TM5 and Cook-Key, starting or controlling the appliance, creating or editing rec
 
 ## Diagnostics
 
-The button "Create diagnostics file" in the instance settings saves `diagnostics.json` in the files of the instance (Admin → Files → `cookidoo.0`). The instance must be running and must not have been refused by Cookidoo.
+The button "Create diagnostics file" in the instance settings saves `diagnostics.json` in the files of the instance (Admin → Files → `cookidoo.0`). The instance must be running and set up with a login that Cookidoo has not rejected.
 
 The file contains:
 
@@ -146,7 +154,7 @@ The file contains:
 - the last 20 live messages since the adapter started, so create the file before you restart the instance
 - the structure of the subscription data and your lists: field names and value types, not the content
 
-Email addresses, passwords, tokens and long IDs are removed from the live messages; the appliance ID is shortened to 12 characters. Texts such as recipe names and appliance messages remain. Look through the file before you attach it to an issue, and delete it afterwards.
+Email addresses, passwords, tokens and long IDs are removed from the live messages; the appliance ID is shortened to 12 characters. Texts such as recipe names and appliance messages remain, and so can the 26-character IDs of your own recipes and collections. Look through the file before you attach it to an issue, and delete it afterwards.
 
 ## Changelog
 
