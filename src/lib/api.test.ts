@@ -1,0 +1,252 @@
+import { expect } from 'chai';
+import { fakeFetch, type FakeReply, type Recorded, type Route } from '../../test/fakes';
+import { Api, RELS, normalizeHref, type Rel } from './api';
+import { Http } from './http';
+import { CookidooError } from './util';
+
+const ORIGIN = 'https://cookidoo.de';
+const LOCALE = { country: 'de', language: 'de-DE', origin: ORIGIN };
+const IOT = 'https://iot-api.production-eu.cookidoo.vorwerk-digital.com';
+
+/**
+ * HAL documents as Cookidoo publishes them: absolute hrefs, its own token names, query templates.
+ *
+ * @param skip a rel to leave out
+ */
+function hal(skip?: Rel): Route {
+    const theirs = (template: string): string =>
+        template.replace('{language}', '{lang}').replace('{day}', '{dayKey}').replace('{recipe}', '{recipeId}');
+    return req => {
+        const url = new URL(req.url);
+        const service = Object.values(RELS).find(([s]) => url.pathname === `/${s}/.well-known/home`)?.[0];
+        if (service) {
+            const links: Record<string, { href: string }> = {};
+            for (const [rel, [s, template]] of Object.entries(RELS)) {
+                if (s === service && rel !== skip) {
+                    links[rel] = { href: `${ORIGIN}/${theirs(template)}{?page}` };
+                }
+            }
+            return { body: { _links: links } };
+        }
+        if (url.pathname === '/.well-known/mobile-home') {
+            return { body: { _links: { 'tmde2:rmi-config': { href: `${IOT}/` } } } };
+        }
+        if (url.href === `${IOT}/`) {
+            return {
+                body: {
+                    _links: {
+                        'rmi:devices': { href: `${IOT}/devices{?page}` },
+                        'rmi:register-token': { href: `${IOT}/device-token` },
+                        'rmi:unregister': `${IOT}/device-token`,
+                    },
+                },
+            };
+        }
+        return undefined;
+    };
+}
+
+function setup(
+    extra: (req: Recorded) => FakeReply | undefined = () => undefined,
+    skip?: Rel,
+): { api: Api; requests: Recorded[]; renewals: () => number } {
+    let token = 'T1';
+    let renewals = 0;
+    const base = hal(skip);
+    const f = fakeFetch(req => extra(req) ?? base(req));
+    const tokens = {
+        accessToken: (): Promise<string> => Promise.resolve(token),
+        renew: (): Promise<void> => {
+            renewals++;
+            token = 'T2';
+            return Promise.resolve();
+        },
+    };
+    return { api: new Api(new Http(f.fetch), tokens, LOCALE), requests: f.requests, renewals: () => renewals };
+}
+
+describe('api', () => {
+    it('normalizes discovered hrefs into our templates', () => {
+        expect(
+            normalizeHref(
+                'https://cookidoo.de/organize/{lang}/api/custom-list{?page}',
+                'organize/{language}/api/custom-list',
+            ),
+        ).to.equal('organize/{language}/api/custom-list');
+        expect(
+            normalizeHref(
+                '/planning/{lang}/api/my-day/{dayKey}/recipes/{recipeId}',
+                'planning/{language}/api/my-day/{day}/recipes/{recipe}',
+            ),
+        ).to.equal('planning/{language}/api/my-day/{day}/recipes/{recipe}');
+        expect(normalizeHref('https://x/created-recipes/{lang}{/id}', 'created-recipes/{language}/{id}')).to.equal(
+            'created-recipes/{language}/{id}',
+        );
+        expect(normalizeHref('/shopping/v2/{lang}', 'shopping/{language}')).to.equal('shopping/v2/{language}');
+        expect(normalizeHref('/shopping/{lang}/{id}', 'shopping/{language}')).to.equal(undefined);
+        expect(normalizeHref('/planning/{lang}/{recipeId}/{dayKey}', 'planning/{language}/{day}/{recipe}')).to.equal(
+            undefined,
+        );
+        expect(normalizeHref('/x/{market}', 'x/{language}')).to.equal('x/{language}');
+    });
+
+    it('resolves paths once and fills in the language', async () => {
+        const { api, requests } = setup(req =>
+            req.url === `${ORIGIN}/shopping/de-DE` ? { body: { recipes: [], additionalItems: [] } } : undefined,
+        );
+        expect(await api.shoppingList()).to.deep.equal({ recipes: [], additionalItems: [] });
+        await api.shoppingList();
+        const discoveries = requests.filter(r => r.url.includes('/.well-known/home'));
+        expect(discoveries).to.have.length(new Set(Object.values(RELS).map(([s]) => s)).size);
+        const calls = requests.filter(r => r.url === `${ORIGIN}/shopping/de-DE`);
+        expect(calls).to.have.length(2);
+        expect(calls[0].headers.authorization).to.equal('Bearer T1');
+        expect(calls[0].headers.accept).to.equal('application/json');
+    });
+
+    it('fails when a rel is no longer published', async () => {
+        const error = await setup(undefined, 'pantry:home')
+            .api.shoppingList()
+            .catch((e: unknown) => e);
+        expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'parse');
+        expect((error as Error).message).to.contain('pantry:home');
+    });
+
+    it('fails with a request error when a discovery document is unreachable, and retries later', async () => {
+        let down = true;
+        const { api } = setup(req =>
+            down && req.url.endsWith('/shopping/.well-known/home')
+                ? { status: 503 }
+                : req.url === `${ORIGIN}/shopping/de-DE`
+                  ? { body: {} }
+                  : undefined,
+        );
+        expect(await api.shoppingList().catch((e: unknown) => (e as CookidooError).kind)).to.equal('request');
+        down = false;
+        expect(await api.shoppingList()).to.deep.equal({});
+    });
+
+    it('renews once on 401 and repeats the call', async () => {
+        let calls = 0;
+        const { api, renewals } = setup(req => {
+            if (req.url === `${ORIGIN}/ownership/subscriptions`) {
+                calls++;
+                return req.headers.authorization === 'Bearer T2' ? { body: [] } : { status: 401 };
+            }
+            return undefined;
+        });
+        expect(await api.subscriptions()).to.deep.equal([]);
+        expect(calls).to.equal(2);
+        expect(renewals()).to.equal(1);
+    });
+
+    it('gives up after a second 401 without leaking the token', async () => {
+        const { api } = setup(req => (req.url === `${ORIGIN}/ownership/subscriptions` ? { status: 401 } : undefined));
+        const error = (await api.subscriptions().catch((e: unknown) => e)) as CookidooError;
+        expect(error.kind).to.equal('request');
+        expect(error.status).to.equal(401);
+        expect(error.message).to.not.contain('T1').and.not.contain('T2');
+    });
+
+    it('rejects an answer that is not JSON, accepts an empty one', async () => {
+        const { api } = setup(req =>
+            req.url === `${ORIGIN}/shopping/de-DE` && req.method === 'GET'
+                ? { body: '<html>' }
+                : req.method === 'DELETE'
+                  ? { status: 204 }
+                  : undefined,
+        );
+        expect(await api.shoppingList().catch((e: unknown) => (e as CookidooError).kind)).to.equal('parse');
+        expect(await api.clearShoppingList()).to.equal(undefined);
+    });
+
+    it('sends the documented bodies', async () => {
+        const { api, requests } = setup(req => (req.url.includes('.well-known') ? undefined : { body: {} }));
+        await api.addItems(['Milch']);
+        await api.setItemChecked('additional', 'I1', true, 1_766_300_000_000);
+        await api.setItemChecked('ingredient', 'I2', false, 1_766_300_000_000);
+        await api.addRecipeIngredients({ id: '01K2CTJ9Y1BABRG5MXK44CFZS4', custom: true });
+        await api.plan('2026-12-24', { id: 'r1', custom: false });
+        await api.unplan('2026-12-24', { id: '01K2CTJ9Y1BABRG5MXK44CFZS4', custom: true });
+        await api.copyRecipe('r166987', 6);
+        const sent = requests
+            .filter(r => !r.url.includes('.well-known'))
+            .map(r => `${r.method} ${r.url.replace(ORIGIN, '')} ${r.body}`);
+        expect(sent).to.deep.equal([
+            'POST /shopping/de-DE/additional-items/add {"itemsValue":["Milch"]}',
+            'POST /shopping/de-DE/additional-items/ownership/edit {"additionalItems":[{"id":"I1","isOwned":true,"ownedTimestamp":1766300000}]}',
+            'POST /shopping/de-DE/owned-ingredients/ownership/edit {"ingredients":[{"id":"I2","isOwned":false,"ownedTimestamp":1766300000}]}',
+            'POST /shopping/de-DE/recipes/add {"recipeIDs":[{"id":"01K2CTJ9Y1BABRG5MXK44CFZS4","source":"CUSTOMER"}]}',
+            'PUT /planning/de-DE/api/my-day {"recipeIds":["r1"],"dayKey":"2026-12-24"}',
+            'DELETE /planning/de-DE/api/my-day/2026-12-24/recipes/01K2CTJ9Y1BABRG5MXK44CFZS4?recipeSource=CUSTOMER ',
+            'POST /created-recipes/de-DE {"recipeUrl":"https://cookidoo.de/recipes/recipe/de-DE/r166987","servingSize":6}',
+        ]);
+    });
+
+    it('encodes path values', async () => {
+        const { api, requests } = setup(req => (req.url.includes('.well-known') ? undefined : { body: {} }));
+        await api.removeCollection('a/b c');
+        expect(requests.at(-1)?.url).to.equal(`${ORIGIN}/organize/de-DE/api/custom-list/a%2Fb%20c`);
+    });
+
+    it('resolves the remote-monitoring links once and registers a token', async () => {
+        const { api, requests } = setup(req =>
+            req.url.startsWith(`${IOT}/device`)
+                ? { body: req.method === 'GET' ? [{ deviceId: 'abc' }] : { message: 'OK' } }
+                : undefined,
+        );
+        expect(await api.monitoredDevices()).to.deep.equal([{ deviceId: 'abc' }]);
+        await api.registerToken('FCM-1', 'APP-1');
+        await api.unregisterToken('FCM-1');
+        const register = requests.find(r => r.method === 'POST' && r.url === `${IOT}/device-token`);
+        expect(JSON.parse(register?.body ?? '{}')).to.deep.equal({
+            token: 'FCM-1',
+            bundleId: 'com.vorwerk.cookidoo',
+            platform: 'AN',
+            mobileAppId: 'APP-1',
+        });
+        expect(register?.headers['rmi-api-version']).to.equal('2026-06-01');
+        const unregister = requests.find(r => r.method === 'DELETE');
+        expect(JSON.parse(unregister?.body ?? '{}')).to.deep.equal({ tokens: ['FCM-1'] });
+        expect(requests.filter(r => r.url.endsWith('/.well-known/mobile-home'))).to.have.length(1);
+    });
+
+    it('rejects a href with a token named like an object property', () => {
+        expect(normalizeHref('/x/{constructor}', 'x/{language}')).to.equal('x/{language}');
+        expect(normalizeHref('/x/{toString}/{__proto__}', 'x/{language}')).to.equal(undefined);
+    });
+
+    const badLinks = [
+        'http://iot-api.production-eu.cookidoo.vorwerk-digital.com/SECRET',
+        'https://evil.example/SECRET',
+        'https://evilcookidoo.vorwerk-digital.com/SECRET',
+        'https://cookidoo.vorwerk-digital.com.evil.example/SECRET',
+        'https://cookidoo.de@evil.example/SECRET',
+        '/relative/SECRET',
+        'https://[SECRET',
+    ];
+
+    for (const bad of badLinks) {
+        it(`sends no token to a rmi-config link like ${bad}`, async () => {
+            const { api, requests } = setup(req =>
+                req.url.endsWith('/.well-known/mobile-home')
+                    ? { body: { _links: { 'tmde2:rmi-config': { href: bad } } } }
+                    : undefined,
+            );
+            const error = (await api.monitoredDevices().catch((e: unknown) => e)) as CookidooError;
+            expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'parse');
+            expect(error.message).to.not.contain('SECRET');
+            expect(requests).to.have.length(1);
+        });
+
+        it(`sends no token to a device link like ${bad}`, async () => {
+            const { api, requests } = setup(req =>
+                req.url === `${IOT}/` ? { body: { _links: { 'rmi:register-token': { href: bad } } } } : undefined,
+            );
+            const error = (await api.registerToken('FCM-1', 'APP-1').catch((e: unknown) => e)) as CookidooError;
+            expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'parse');
+            expect(error.message).to.not.contain('SECRET').and.not.contain('FCM-1');
+            expect(requests).to.have.length(2);
+        });
+    }
+});
