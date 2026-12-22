@@ -1,0 +1,278 @@
+import { expect } from 'chai';
+import { fakeFetch, fixture } from '../../test/fakes';
+import { Api, RELS } from './api';
+import {
+    COMMANDS,
+    CommandError,
+    CommandQueue,
+    addDays,
+    areaOf,
+    findItem,
+    isCommand,
+    localDay,
+    messageFromState,
+    parseCollection,
+    parseCommand,
+    parseDay,
+    parseRecipe,
+    runCommand,
+} from './commands';
+import { Http } from './http';
+import { parseShopping } from './mapping';
+import { commandIds } from './objects';
+
+const TODAY = '2026-12-21';
+const ULID = '01K2CTJ9Y1BABRG5MXK44CFZS4';
+
+describe('commands', () => {
+    it('knows exactly the command states', () => {
+        expect([...COMMANDS].sort()).to.deep.equal(commandIds().sort());
+        expect(isCommand('shoppingList.addItem')).to.equal(true);
+        expect(isCommand('shoppingList.json')).to.equal(false);
+        expect(areaOf('calendar.addRecipe')).to.equal('calendar');
+    });
+
+    it('accepts recipe IDs, own recipe IDs and Cookidoo URLs only', () => {
+        expect(parseRecipe('r907016')).to.deep.equal({ id: 'r907016', custom: false });
+        expect(parseRecipe(' r1 ')).to.deep.equal({ id: 'r1', custom: false });
+        expect(parseRecipe(ULID.toLowerCase())).to.deep.equal({ id: ULID, custom: true });
+        expect(parseRecipe('https://cookidoo.de/recipes/recipe/de-DE/r907016')).to.deep.equal({
+            id: 'r907016',
+            custom: false,
+        });
+        expect(parseRecipe('https://www.cookidoo.thermomix.com/recipes/recipe/en-US/r5?x=1')).to.deep.equal({
+            id: 'r5',
+            custom: false,
+        });
+        for (const bad of [
+            '',
+            'r',
+            'r12345678901',
+            'x907016',
+            'https://evil.example/recipes/recipe/de-DE/r907016',
+            'http://cookidoo.de/recipes/recipe/de-DE/r1',
+            'https://cookidoo.de/',
+            42,
+            null,
+        ]) {
+            expect(parseRecipe(bad), String(bad)).to.equal(undefined);
+        }
+    });
+
+    it('accepts collection IDs and URLs', () => {
+        expect(parseCollection('col500561')).to.equal('col500561');
+        expect(parseCollection('https://cookidoo.de/collection/de-DE/p/col500561')).to.equal('col500561');
+        expect(parseCollection('01JC1SRPRSW0SHE0AK8GCASABX')).to.equal('01JC1SRPRSW0SHE0AK8GCASABX');
+        expect(parseCollection('col')).to.equal(undefined);
+        expect(parseCollection('r907016')).to.equal(undefined);
+    });
+
+    it('handles days', () => {
+        expect(localDay(new Date(2026, 11, 21, 23, 59).getTime())).to.equal('2026-12-21');
+        expect(addDays('2026-12-28', 7)).to.equal('2027-01-04');
+        expect(parseDay('2026-11-21', TODAY)).to.equal('2026-11-21'); // −30
+        expect(parseDay('2026-11-20', TODAY)).to.equal(undefined); // −31
+        expect(parseDay('2027-12-21', TODAY)).to.equal('2027-12-21'); // +365
+        expect(parseDay('2027-12-22', TODAY)).to.equal(undefined); // +366
+        expect(parseDay('2026-02-30', TODAY)).to.equal(undefined);
+        expect(parseDay('24.12.2026', TODAY)).to.equal(undefined);
+        expect(parseDay(20261224, TODAY)).to.equal(undefined);
+    });
+
+    it('finds items by ID or name', () => {
+        const { items } = parseShopping(fixture('shopping.json'));
+        expect(findItem(items, 'milch', 'check').id).to.equal('01K2CVNM3EF659MNHP56H78SBZ');
+        expect(findItem(items, '01JBS24P4DVD34T4HS2KM292VT', 'check').name).to.equal('Zucker');
+        // Two "Zucker": one open ingredient, one ticked additional item; the target state decides.
+        expect(findItem(items, 'Zucker', 'check').kind).to.equal('ingredient');
+        expect(findItem(items, 'Zucker', 'uncheck').kind).to.equal('additional');
+        expect(findItem(items, 'Zucker', 'remove').kind).to.equal('additional');
+        expect(() => findItem(items, 'Eiweiß', 'remove')).to.throw(CommandError, 'not found');
+        expect(() => findItem(items, 'Brot', 'check')).to.throw(CommandError, 'not found');
+        const twice = [...items, { ...items[4], id: 'X2' }];
+        expect(() => findItem(twice, 'Milch', 'check')).to.throw(CommandError, 'ambiguous');
+    });
+
+    it('turns state values into messages', () => {
+        expect(messageFromState('shoppingList.addItem', 'Brot')).to.deep.equal({ message: { name: 'Brot' } });
+        expect(messageFromState('shoppingList.checkItem', 'Milch')).to.deep.equal({ message: { item: 'Milch' } });
+        expect(messageFromState('calendar.addRecipe', 'r1')).to.deep.equal({ message: { recipe: 'r1' } });
+        expect(messageFromState('calendar.addRecipe', '{"recipe":"r1","date":"2026-12-24"}')).to.deep.equal({
+            message: { recipe: 'r1', date: '2026-12-24' },
+        });
+        expect(messageFromState('calendar.addRecipe', '{"recipe":')).to.deep.equal({ error: 'not valid JSON' });
+        expect(messageFromState('collections.addRecipe', 'r1')).to.have.property('error');
+        expect(messageFromState('shoppingList.clear', true)).to.deep.equal({ message: {} });
+        expect(messageFromState('shoppingList.clear', false)).to.have.property('error');
+        expect(messageFromState('shoppingList.addItem', 5)).to.have.property('error');
+    });
+
+    it('validates messages', () => {
+        expect(parseCommand('shoppingList.addItem', { name: ' Brot ' }, TODAY)).to.deep.equal({
+            command: { name: 'shoppingList.addItem', text: 'Brot' },
+        });
+        expect(parseCommand('shoppingList.addItem', { name: 'x'.repeat(201) }, TODAY)).to.have.property('error');
+        expect(parseCommand('shoppingList.addItem', { name: '' }, TODAY)).to.have.property('error');
+        expect(parseCommand('calendar.addRecipe', { recipe: 'r1' }, TODAY)).to.deep.equal({
+            command: { name: 'calendar.addRecipe', recipe: { id: 'r1', custom: false }, date: TODAY },
+        });
+        expect(parseCommand('calendar.addRecipe', { recipe: 'r1', date: '2027-12-22' }, TODAY)).to.have.property(
+            'error',
+        );
+        expect(parseCommand('recipes.copy', { recipe: ULID }, TODAY)).to.have.property('error');
+        expect(parseCommand('recipes.remove', { recipe: 'r1' }, TODAY)).to.have.property('error');
+        expect(parseCommand('collections.create', { title: 'x'.repeat(101) }, TODAY)).to.have.property('error');
+        expect(parseCommand('collections.addRecipe', { collection: ULID, recipe: 'r1' }, TODAY)).to.deep.equal({
+            command: { name: 'collections.addRecipe', collection: ULID, recipe: 'r1' },
+        });
+        expect(parseCommand('collections.addRecipe', { collection: 'col1', recipe: 'r1' }, TODAY)).to.have.property(
+            'error',
+        );
+        expect(parseCommand('collections.addManaged', { collection: ULID }, TODAY)).to.have.property('error');
+        expect(parseCommand('collections.remove', { collection: 'col1' }, TODAY)).to.have.property('error');
+        expect(parseCommand('shoppingList.checkItem', 'Milch', TODAY)).to.have.property('error');
+        expect(parseCommand('shoppingList.checkItem', null, TODAY)).to.have.property('error');
+    });
+
+    it('rejects IDs that could change a URL path', () => {
+        const bad = [
+            '.',
+            '..',
+            'r1/..',
+            '../r1',
+            'r1?x=1',
+            'col1/..',
+            'col1?x',
+            `${ULID}/..`,
+            `${ULID}?x`,
+            'r%2e1',
+            'https://cookidoo.de/recipes/recipe/de-DE/..',
+            'https://cookidoo.de/collection/de-DE/p/%2e%2e',
+        ];
+        for (const id of bad) {
+            expect(parseRecipe(id), id).to.equal(undefined);
+            expect(parseCollection(id), id).to.equal(undefined);
+            for (const name of COMMANDS) {
+                if (/Recipe|recipes\./.test(name)) {
+                    expect(
+                        parseCommand(name, { recipe: id, collection: ULID }, TODAY),
+                        `${name} ${id}`,
+                    ).to.have.property('error');
+                }
+                if (name.startsWith('collections.') && name !== 'collections.create') {
+                    expect(
+                        parseCommand(name, { collection: id, recipe: 'r1' }, TODAY),
+                        `${name} ${id}`,
+                    ).to.have.property('error');
+                }
+            }
+        }
+    });
+
+    it('runs commands against the API', async () => {
+        const f = fakeFetch(req => {
+            if (req.url.endsWith('/.well-known/home')) {
+                const service = new URL(req.url).pathname.replace('/.well-known/home', '').slice(1);
+                const links: Record<string, { href: string }> = {};
+                for (const [rel, [s, t]] of Object.entries(RELS)) {
+                    if (s === service) {
+                        links[rel] = {
+                            href: `/${t.replace('{language}', '{lang}').replace('{day}', '{dayKey}').replace('{recipe}', '{recipeId}')}`,
+                        };
+                    }
+                }
+                return { body: { _links: links } };
+            }
+            if (req.url === 'https://cookidoo.de/shopping/de-DE' && req.method === 'GET') {
+                return { body: fixture('shopping.json') as object };
+            }
+            if (req.url.includes('/recipes/recipe/de-DE/r166987')) {
+                return { body: fixture('recipe-details.json') as object };
+            }
+            if (req.url === 'https://cookidoo.de/created-recipes/de-DE' && req.method === 'POST') {
+                return { body: { recipeId: ULID } };
+            }
+            return { body: {} };
+        });
+        const tokens = {
+            accessToken: (): Promise<string> => Promise.resolve('T'),
+            renew: (): Promise<void> => Promise.resolve(),
+        };
+        const api = new Api(new Http(f.fetch), tokens, {
+            country: 'de',
+            language: 'de-DE',
+            origin: 'https://cookidoo.de',
+        });
+        const deps = { api, now: () => 1_766_300_000_000 };
+        const run = async (name: Parameters<typeof parseCommand>[0], message: unknown): Promise<{ id?: string }> => {
+            const parsed = parseCommand(name, message, TODAY);
+            if ('error' in parsed) {
+                throw new Error(parsed.error);
+            }
+            return runCommand(parsed.command, deps);
+        };
+        const last = (): string => {
+            const r = f.requests.at(-1);
+            return `${r?.method} ${r?.url.replace('https://cookidoo.de', '')} ${r?.body}`;
+        };
+
+        await run('shoppingList.checkItem', { item: 'Milch' });
+        expect(last()).to.equal(
+            'POST /shopping/de-DE/additional-items/ownership/edit {"additionalItems":[{"id":"01K2CVNM3EF659MNHP56H78SBZ","isOwned":true,"ownedTimestamp":1766300000}]}',
+        );
+        await run('shoppingList.removeRecipe', { recipe: 'r907016' });
+        expect(last()).to.equal('POST /shopping/de-DE/recipes/remove {"recipeIDs":["01JBS3P8KHNEE21AWD9SYF4Z5M"]}');
+        expect(await run('recipes.copy', { recipe: 'r166987' })).to.deep.equal({ id: ULID });
+        expect(last()).to.equal(
+            'POST /created-recipes/de-DE {"recipeUrl":"https://cookidoo.de/recipes/recipe/de-DE/r166987","servingSize":4}',
+        );
+        let error: unknown;
+        await run('shoppingList.removeRecipe', { recipe: 'r1' }).catch((e: unknown) => (error = e));
+        expect(error).to.be.instanceOf(CommandError);
+    });
+
+    it('keeps the queue running after a job that fails', async () => {
+        const queue = new CommandQueue();
+        let ran = false;
+        queue.push(() => Promise.reject(new Error('rejected')));
+        queue.push(() => {
+            throw new Error('thrown');
+        });
+        queue.push(() => {
+            ran = true;
+            return Promise.resolve();
+        });
+        await new Promise(resolve => setImmediate(resolve));
+        expect(ran).to.equal(true);
+        expect(queue.size).to.equal(0);
+    });
+
+    it('bounds the queue and runs jobs one at a time', async () => {
+        const queue = new CommandQueue(2);
+        const order: string[] = [];
+        let release: () => void = () => undefined;
+        const gate = new Promise<void>(resolve => (release = resolve));
+        expect(
+            queue.push(async () => {
+                order.push('a start');
+                await gate;
+                order.push('a end');
+            }),
+        ).to.equal(true);
+        expect(
+            queue.push(() => {
+                order.push('b');
+                return Promise.resolve();
+            }),
+        ).to.equal(true);
+        expect(queue.push(() => Promise.resolve())).to.equal(false);
+        expect(queue.size).to.equal(2);
+        release();
+        await new Promise(resolve => setImmediate(resolve));
+        await new Promise(resolve => setImmediate(resolve));
+        expect(order).to.deep.equal(['a start', 'a end', 'b']);
+        expect(queue.size).to.equal(0);
+        queue.stop();
+        expect(queue.push(() => Promise.resolve())).to.equal(false);
+    });
+});
