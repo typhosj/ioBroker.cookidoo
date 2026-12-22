@@ -1,0 +1,30 @@
+{
+    "recipes": [
+        {
+            "id": "r907016",
+            "ulid": "01JBS3P8KHNEE21AWD9SYF4Z5M",
+            "title": "Mini-Pavlova mit Orangen",
+            "isCustomerRecipe": false,
+            "recipeIngredientGroups": [
+                { "id": "01JBS24P4DVD34T4HS2KM292VT", "isOwned": false, "quantity": { "value": 200 }, "unitNotation": "g", "ingredientNotation": "Zucker" },
+                { "id": "01JBS24P4DVD34T4HS2KM292VV", "isOwned": true, "quantity": { "value": 4 }, "unitNotation": "", "ingredientNotation": "Eiweiß" },
+                { "id": "01JBS24P4DVD34T4HS2KM292VW", "isOwned": false, "quantity": { "from": 1, "to": 2 }, "unitNotation": "Stück", "ingredientNotation": "Orangen" }
+            ]
+        }
+    ],
+    "customerRecipes": [
+        {
+            "id": "01K2CTJ9Y1BABRG5MXK44CFZS4",
+            "ulid": "01K2CTZSSKFKJWPM71017SJYMC",
+            "title": "Vongole alla marinara",
+            "isCustomerRecipe": true,
+            "recipeIngredientGroups": [
+                { "id": "01K2CTZSSCR2DTKBKJ4ATG9XGG", "ingredientNotation": "130 g Zwiebel", "isCustomerRecipeIngredient": true, "isOwned": false }
+            ]
+        }
+    ],
+    "additionalItems": [
+        { "id": "01K2CVNM3EF659MNHP56H78SBZ", "name": "Milch", "isOwned": false },
+        { "id": "01K2CVNM3EF659MNHP56H78SC0", "name": "Zucker", "isOwned": true }
+    ]
+}

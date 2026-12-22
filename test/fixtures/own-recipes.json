@@ -1,0 +1,19 @@
+{
+    "meta": { "recipeLimit": 150, "recipeLimitThreshold": 5 },
+    "items": [
+        {
+            "recipeId": "01K2CTJ9Y1BABRG5MXK44CFZS4",
+            "authorId": "2d336b56-6c23-49bb-9543-5bdf0344eedf",
+            "status": "ACTIVE",
+            "workStatus": "PRIVATE",
+            "recipeContent": {
+                "name": "Vongole alla marinara",
+                "isBasedOn": "https://cookidoo.de/recipes/recipe/de-DE/r166987",
+                "author": "Test Cook",
+                "prepTime": 600,
+                "totalTime": 1800,
+                "yield": { "value": 6, "unitText": "portion" }
+            }
+        }
+    ]
+}

@@ -1,0 +1,20 @@
+{
+    "myDays": [
+        {
+            "id": "2026-12-21",
+            "title": "2026-12-21",
+            "dayKey": "2026-12-21",
+            "recipes": [{ "id": "r214846", "title": "Waffeln", "totalTime": "1500.0", "locale": "de" }],
+            "customerRecipeIds": ["01K2CTJ9Y1BABRG5MXK44CFZS4"],
+            "author": "4a74c102-3ee6-4bcd-9227-2c403900b8de"
+        },
+        {
+            "id": "2026-12-23",
+            "title": "2026-12-23",
+            "dayKey": "2026-12-23",
+            "recipes": [{ "id": "r338888", "title": "Marokkanischer Minztee", "totalTime": "600.0" }],
+            "customerRecipeIds": [],
+            "author": "4a74c102-3ee6-4bcd-9227-2c403900b8de"
+        }
+    ]
+}
