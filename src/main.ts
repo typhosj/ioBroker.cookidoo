@@ -57,7 +57,6 @@ import {
     allFailed,
     errorText,
     isAuth,
-    isForbidden,
     isOutage,
     isRecord,
     nextBackoff,
@@ -75,6 +74,7 @@ class Cookidoo extends utils.Adapter {
     private settings: Settings | undefined;
     /** Undefined until the start is done, and again after Cookidoo rejected the credentials. */
     private api: Api | undefined;
+    private auth: Auth | undefined;
     private http: Http | undefined;
     private pollTimer: ioBroker.Timeout | undefined;
     private backoffMs: number | undefined;
@@ -94,6 +94,8 @@ class Cookidoo extends utils.Adapter {
     private push: PushChannel | undefined;
     private pushStarting = false;
     private pushProblem = false;
+    /** The unreachable push service was reported and has not worked since. */
+    private pushBlocked = false;
     private pushConnected = false;
     /** A poll and the refresh after a command may fetch the same area at the same time. */
     private readonly fetches = new Latest();
@@ -158,6 +160,7 @@ class Cookidoo extends utils.Adapter {
         const http = new Http();
         this.http = http;
         const auth = new Auth(http, { email: settings.email, password: settings.password, locale: settings.locale });
+        this.auth = auth;
         // writeSecret logs its own errors; Auth would swallow them.
         auth.onTokens = tokens =>
             void this.writeSecret(
@@ -230,7 +233,7 @@ class Cookidoo extends utils.Adapter {
         this.api = undefined;
         this.clearTimeout(this.pollTimer);
         this.log.error(
-            `${error.message}. Check email and password in the instance settings; the adapter stays idle until they change.`,
+            `${error.message.replace(/\.?$/, '.')} The adapter stays idle until the settings change or it is restarted.`,
         );
         await this.push?.stop(false).catch((e: unknown) => this.log.debug(`Push channel: ${errorText(e)}`));
         await this.setStatus('info.connection', false);
@@ -415,7 +418,9 @@ class Cookidoo extends utils.Adapter {
                 return undefined;
             }
             this.backoffMs = nextBackoff(this.backoffMs);
-            const message = `${errorText(e)}. Next attempt in ${this.backoffMs / 60_000} min.`;
+            // Commands may have used up more login attempts than the polls: come back when the login may.
+            const delay = Math.max(this.backoffMs, this.auth?.retryIn() ?? 0);
+            const message = `${errorText(e)}. Next attempt in ${Math.ceil(delay / 60_000)} min.`;
             if (this.outage || reported) {
                 this.log.debug(`Cookidoo still not usable: ${message}`);
             } else {
@@ -423,7 +428,7 @@ class Cookidoo extends utils.Adapter {
                 this.log.warn(`Cookidoo not usable: ${message}`);
             }
             await this.setStatus('info.connection', false);
-            return this.backoffMs;
+            return delay;
         }
         if (over()) {
             return undefined;
@@ -460,18 +465,17 @@ class Cookidoo extends utils.Adapter {
 
     /**
      * Runs `work`; false when it failed and the previous values stay. An outage or rejected credentials
-     * propagate.
+     * propagate; being refused (403) costs only this update.
      *
      * @param label what is updated, for the log
      * @param work the update
-     * @param optional true: being refused (403) costs only this update
      */
-    private async guarded(label: string, work: () => Promise<void>, optional = false): Promise<boolean> {
+    private async guarded(label: string, work: () => Promise<void>): Promise<boolean> {
         try {
             await work();
             return true;
         } catch (e) {
-            if (isAuth(e) || (isOutage(e) && !(optional && isForbidden(e)))) {
+            if (isAuth(e) || isOutage(e)) {
                 throw e;
             }
             this.warnOnce(`${label} not updated, previous values kept: ${errorText(e)}`);
@@ -480,30 +484,22 @@ class Cookidoo extends utils.Adapter {
     }
 
     private loadSubscription(api: Api): Promise<boolean> {
-        return this.guarded(
-            'Subscription',
-            async () => {
-                const raw = await api.subscriptions();
-                this.raw.subscriptions = raw;
-                const sub = parseSubscriptions(raw);
-                this.subscriptionLevel = sub.level;
-                await this.write('info.subscriptionActive', sub.active);
-                await this.write('info.subscriptionLevel', sub.level);
-                await this.write('info.subscriptionExpires', sub.expires);
-            },
-            true,
-        );
+        return this.guarded('Subscription', async () => {
+            const raw = await api.subscriptions();
+            this.raw.subscriptions = raw;
+            const sub = parseSubscriptions(raw);
+            this.subscriptionLevel = sub.level;
+            await this.write('info.subscriptionActive', sub.active);
+            await this.write('info.subscriptionLevel', sub.level);
+            await this.write('info.subscriptionExpires', sub.expires);
+        });
     }
 
     private loadModels(api: Api): Promise<boolean> {
-        return this.guarded(
-            'Appliance models',
-            async () => {
-                this.models = parseModels(await api.devices());
-                await this.write('info.devices', this.models.join(', '));
-            },
-            true,
-        );
+        return this.guarded('Appliance models', async () => {
+            this.models = parseModels(await api.devices());
+            await this.write('info.devices', this.models.join(', '));
+        });
     }
 
     private loadArea(area: Area): Promise<boolean> {
@@ -647,7 +643,16 @@ class Cookidoo extends utils.Adapter {
     /** Runs beside the poll cycle: the start stays pending for as long as Google is unreachable. */
     private async startPush(): Promise<void> {
         if (this.pushStarting) {
-            this.log.debug('Still connecting to the Google push service (outgoing TCP port 5228).');
+            const message =
+                'Live cooking state not available: the Google push service cannot be reached. ' +
+                'Outgoing TCP port 5228 to mtalk.google.com may be blocked.';
+            if (this.pushBlocked) {
+                this.log.debug(message);
+            } else {
+                this.pushBlocked = true;
+                this.pushProblem = true;
+                this.log.warn(message);
+            }
             return;
         }
         this.pushStarting = true;
@@ -655,9 +660,12 @@ class Cookidoo extends utils.Adapter {
             const credentials = await this.readSecret('session.fcmCredentials');
             if (!this.stopped && this.api) {
                 await this.push?.start(credentials);
-                // The registration is a call to Cookidoo, and the only one that counts without lists.
-                if (this.push?.registered && this.onlyLive) {
-                    await this.reportSuccess();
+                if (this.push?.registered) {
+                    this.pushBlocked = false;
+                    // The registration is a call to Cookidoo, and the only one that counts without lists.
+                    if (this.onlyLive) {
+                        await this.reportSuccess();
+                    }
                 }
             }
         } catch (e) {

@@ -1,7 +1,7 @@
 import { BROWSER_UA, type TokenSource } from './auth';
 import type { Http } from './http';
 import type { Locale } from './locales';
-import { CookidooError, cycleWide, isRecord } from './util';
+import { CookidooError, cycleWide, isRecord, parseJson } from './util';
 
 /** rel → [service, our path template]; resolved from `<origin>/<service>/.well-known/home`. */
 export const RELS = {
@@ -94,17 +94,6 @@ function halLinks(doc: unknown): Record<string, string> {
         }
     }
     return result;
-}
-
-function parseJson(text: string, what: string): unknown {
-    if (!text.trim()) {
-        return undefined;
-    }
-    try {
-        return JSON.parse(text) as unknown;
-    } catch {
-        throw new CookidooError('parse', `${what}: answer is not JSON`);
-    }
 }
 
 interface CallOptions {
@@ -435,11 +424,7 @@ export class Api {
         if (!template) {
             throw new CookidooError('parse', `no path for ${rel}`);
         }
-        const values: Record<string, string> = {
-            language: this.locale.language,
-            locale: this.locale.language,
-            ...vars,
-        };
+        const values: Record<string, string> = { language: this.locale.language, ...vars };
         return template.replace(TOKEN, (_match, slash: string, name: string) => {
             const value = values[name];
             if (value === undefined) {

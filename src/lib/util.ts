@@ -11,7 +11,7 @@ export interface Timers {
  * request: network error, timeout, HTTP error; retry with backoff.
  * parse: an answer in an unexpected form; keep the previous states.
  */
-export type ErrorKind = 'auth' | 'request' | 'parse';
+type ErrorKind = 'auth' | 'request' | 'parse';
 
 /** An error whose message is safe to log: method, path and status only, never a body or token. */
 export class CookidooError extends Error {
@@ -40,6 +40,23 @@ export class CookidooError extends Error {
  */
 export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * The value of a JSON answer, undefined for an empty one.
+ *
+ * @param text answer
+ * @param what log-safe name of the answer for the error
+ */
+export function parseJson(text: string, what: string): unknown {
+    if (!text.trim()) {
+        return undefined;
+    }
+    try {
+        return JSON.parse(text) as unknown;
+    } catch {
+        throw new CookidooError('parse', `${what}: answer is not JSON`);
+    }
 }
 
 /** Default cut for strings taken from the API. */
@@ -119,8 +136,8 @@ export function isAuth(error: unknown): error is CookidooError {
 
 /**
  * True when an error means Cookidoo is not usable right now: polling pauses with backoff.
- * A parse error or another 4xx only costs one area its update, unless the login or the endpoint
- * discovery failed that way.
+ * A parse error or another 4xx, also a 403, only costs one area its update, unless the login or the
+ * endpoint discovery failed that way.
  *
  * @param error anything thrown
  */
@@ -132,16 +149,7 @@ export function isOutage(error: unknown): boolean {
         return error.kind !== 'auth';
     }
     const s = error.status;
-    return error.kind === 'request' && (s === undefined || s >= 500 || s === 401 || s === 403 || s === 429);
-}
-
-/**
- * True when Cookidoo refuses one resource, not the login or everything.
- *
- * @param error anything thrown
- */
-export function isForbidden(error: unknown): boolean {
-    return error instanceof CookidooError && error.status === 403 && !error.cycleWide;
+    return error.kind === 'request' && (s === undefined || s >= 500 || s === 401 || s === 429);
 }
 
 /**

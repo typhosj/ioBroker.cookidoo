@@ -71,9 +71,36 @@ describe('main', () => {
             }
             expect(h.count('GET', '/shopping/de-DE')).to.equal(4);
             expect(h.clients).to.have.length(1);
-            expect(h.problems).to.deep.equal([]);
+            expect(h.problems).to.have.length(1);
+            expect(h.problems[0]).to.match(/^warn: Live cooking state not available: .*5228 to mtalk\.google\.com/);
             await h.stop();
             expect(h.unloaded).to.equal(1);
+        });
+
+        it('reports an unreachable push service again only after it has worked in between', async () => {
+            const h = new Harness();
+            h.google = false;
+            const blocked = (): number => h.problems.filter(p => p.includes('mtalk.google.com')).length;
+            await h.start();
+            expect(blocked()).to.equal(0);
+            await h.advance(10 * MINUTE);
+            // Another reason in between is no success.
+            h.clients[0].fail(new Error('gave up'));
+            await settle();
+            await h.advance(10 * MINUTE);
+            await h.advance(10 * MINUTE);
+            expect(h.clients).to.have.length(2);
+            expect(h.problems).to.have.length(1);
+            h.clients[1].connect();
+            await settle();
+            await h.advance(10 * MINUTE);
+            expect(h.adapter.logs).to.include('info: Live cooking state available again.');
+            h.clients[1].fail(new Error('gave up'));
+            await h.advance(10 * MINUTE);
+            expect(blocked()).to.equal(1);
+            await h.advance(10 * MINUTE);
+            await h.advance(10 * MINUTE);
+            expect(blocked()).to.equal(2);
         });
 
         it('backs off for 1, 2, 5 and 15 minutes and starts over after a success', async () => {
@@ -160,6 +187,57 @@ describe('main', () => {
             expect(h.count('GET', '/shopping/de-DE')).to.equal(2);
             expect(h.problems).to.have.length(1);
         });
+
+        it('gives up only the list that is refused with a 403 and warns once', async () => {
+            const h = new Harness();
+            h.intercept = on({ '/shopping/de-DE': { status: 403 } });
+            await h.start();
+            expect(h.val('info.connection')).to.equal(true);
+            expect(h.val('recipes.count')).to.equal(1);
+            expect(h.val('collections.custom')).to.be.a('string');
+            expect(h.val('info.devices')).to.equal('TM7');
+            expect(h.val('info.pushConnected')).to.equal(true);
+            await h.advance(10 * MINUTE);
+            expect(h.count('GET', '/shopping/de-DE')).to.equal(2);
+            expect(h.problems).to.have.length(1);
+            expect(h.problems[0]).to.contain('Shopping list not updated').and.contain('403');
+        });
+
+        it('loses only the titles when the own recipes are refused and only the week plan is on', async () => {
+            const h = new Harness({ ...LISTS_OFF, calendar: true, live: false });
+            h.intercept = on({ '/created-recipes/de-DE': { status: 403 } });
+            await h.start();
+            expect(h.val('info.connection')).to.equal(true);
+            expect(h.val('calendar.week')).to.be.a('string');
+            expect(h.problems).to.have.length(1);
+        });
+
+        it('backs off when every call is refused with a 403', async () => {
+            const h = new Harness();
+            h.intercept = req =>
+                /\.well-known|\/ciam|-srv\//.test(req.url)
+                    ? undefined
+                    : /cookidoo/.test(req.url)
+                      ? { status: 403 }
+                      : undefined;
+            await h.start();
+            expect(h.val('info.connection')).to.equal(false);
+            expect(h.problems.filter(p => p.includes('Cookidoo not usable'))).to.have.length(1);
+            for (const [i, minutes] of [1, 2, 5].entries()) {
+                await h.advance(minutes * MINUTE);
+                expect(h.count('GET', '/shopping/de-DE')).to.equal(i + 2);
+            }
+        });
+
+        for (const status of [401, 429, 503]) {
+            it(`ends the cycle on a ${status} of a list`, async () => {
+                const h = new Harness();
+                h.intercept = on({ '/shopping/de-DE': { status } });
+                await h.start();
+                expect(h.val('info.connection')).to.equal(false);
+                expect(h.count('GET', '/created-recipes/de-DE')).to.equal(0);
+            });
+        }
 
         for (const status of [401, 429]) {
             it(`pauses polling on a ${status} of the account data`, async () => {
@@ -330,6 +408,70 @@ describe('main', () => {
             expect(h.count('POST', '/login-srv/login')).to.equal(logins + 1);
             expect(h.val('info.connection')).to.equal(false);
             expect(h.val('info.pushConnected')).to.equal(false);
+        });
+
+        it('sends them once when many commands meet a failing login, and again after the wait', async () => {
+            const h = await new Harness({ live: false }).start();
+            const logins = h.count('POST', '/login-srv/login');
+            const failing = on({ ...REVOKED, '/login-srv/': { status: 503 } });
+            h.intercept = failing;
+            const addItems = async (): Promise<unknown[]> => {
+                const before = h.answers.length;
+                for (let i = 0; i < 20; i++) {
+                    h.send('shoppingList.addItem', { name: 'Brot' });
+                }
+                await settle();
+                return h.answers.slice(before);
+            };
+            for (const answer of await addItems()) {
+                expect(answer).to.deep.equal({ ok: false, error: 'login service answered 503' });
+            }
+            await addItems();
+            expect(h.count('POST', '/login-srv/login')).to.equal(logins + 1);
+            h.intercept = () => undefined;
+            await addItems();
+            expect(h.count('POST', '/login-srv/login')).to.equal(logins + 1);
+            await h.advance(MINUTE);
+            h.send('shoppingList.addItem', { name: 'Brot' });
+            await settle();
+            expect(h.answers.at(-1)?.ok).to.equal(true);
+        });
+
+        it('polls when the login may be tried again, not before', async () => {
+            const h = await new Harness({ live: false }).start();
+            const logins = h.count('POST', '/login-srv/login');
+            h.intercept = on({ ...REVOKED, '/login-srv/': { status: 503 } });
+            // Commands alone bring the wait to 5 minutes: at 6, 7 and 9 minutes, so until 14.
+            for (const minutes of [6, 1, 2]) {
+                await h.advance(minutes * MINUTE);
+                h.send('shoppingList.addItem', { name: 'Brot' });
+                await settle();
+            }
+            expect(h.count('POST', '/login-srv/login')).to.equal(logins + 3);
+            // The poll at 10 minutes finds the login blocked and comes back at 14.
+            await h.advance(MINUTE);
+            expect(h.count('POST', '/login-srv/login')).to.equal(logins + 3);
+            expect(h.adapter.logs.join()).to.contain('Next attempt in 4 min');
+            h.intercept = () => undefined;
+            await h.advance(4 * MINUTE - 1);
+            expect(h.val('info.connection')).to.equal(false);
+            await h.advance(1);
+            expect(h.val('info.connection')).to.equal(true);
+        });
+
+        it('stops after three logins with an unknown answer', async () => {
+            const h = new Harness();
+            h.intercept = on({ '/token-srv/token': { body: 'nonsense' } });
+            await h.start();
+            await h.advance(MINUTE);
+            await h.advance(2 * MINUTE);
+            expect(h.count('POST', '/login-srv/login')).to.equal(3);
+            expect(h.problems.at(-1)).to.match(
+                /^error: Cookidoo answered three logins .* changed\. The adapter stays idle/,
+            );
+            const before = h.requests.length;
+            await h.advance(60 * MINUTE);
+            expect(h.requests).to.have.length(before);
         });
 
         it('sends them once when a poll is between two weeks', async () => {

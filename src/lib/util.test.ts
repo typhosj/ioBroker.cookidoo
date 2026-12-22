@@ -8,11 +8,11 @@ import {
     cycleWide,
     errorText,
     isAuth,
-    isForbidden,
     isOutage,
     isRecord,
     nextBackoff,
     num,
+    parseJson,
     str,
 } from './util';
 
@@ -66,17 +66,19 @@ describe('util', () => {
 
     it('tells outages from area failures', () => {
         expect(isOutage(new CookidooError('request', 'GET /x timed out'))).to.equal(true);
-        for (const status of [500, 503, 401, 403, 429]) {
+        for (const status of [500, 503, 401, 429]) {
             expect(isOutage(new CookidooError('request', 'x', status)), String(status)).to.equal(true);
         }
-        expect(isOutage(new CookidooError('request', 'x', 404))).to.equal(false);
+        for (const status of [403, 404]) {
+            expect(isOutage(new CookidooError('request', 'x', status)), String(status)).to.equal(false);
+        }
         expect(isOutage(new CookidooError('parse', 'x'))).to.equal(false);
         expect(isOutage(new CookidooError('auth', 'x'))).to.equal(false);
         expect(isOutage(new TypeError('fetch failed'))).to.equal(true);
     });
 
     it('counts a failed login or discovery as an outage whatever its kind', () => {
-        for (const error of [new CookidooError('parse', 'x'), new CookidooError('request', 'x', 404)]) {
+        for (const error of [new CookidooError('parse', 'x'), new CookidooError('request', 'x', 403)]) {
             expect(isOutage(cycleWide(error))).to.equal(true);
         }
         expect(isOutage(cycleWide(new CookidooError('auth', 'x')))).to.equal(false);
@@ -84,11 +86,10 @@ describe('util', () => {
         expect(cycleWide(other)).to.equal(other);
     });
 
-    it('isForbidden accepts the 403 of one resource only', () => {
-        expect(isForbidden(new CookidooError('request', 'x', 403))).to.equal(true);
-        expect(isForbidden(new CookidooError('request', 'x', 401))).to.equal(false);
-        expect(isForbidden(cycleWide(new CookidooError('request', 'x', 403)))).to.equal(false);
-        expect(isForbidden(new TypeError('x'))).to.equal(false);
+    it('parseJson accepts an empty answer and does not quote a broken one', () => {
+        expect(parseJson(' ', 'x')).to.equal(undefined);
+        expect(parseJson('{"a":1}', 'x')).to.deep.equal({ a: 1 });
+        expect(() => parseJson('<html>SECRET', 'GET /x')).to.throw(CookidooError, /^GET \/x: answer is not JSON$/);
     });
 
     it('isAuth accepts rejected credentials only', () => {

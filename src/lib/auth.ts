@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Http, HttpRequest } from './http';
 import type { Locale } from './locales';
-import { CookidooError, cycleWide, isAuth, isRecord, num } from './util';
+import { CookidooError, cycleWide, isAuth, isRecord, nextBackoff, num, parseJson } from './util';
 
 export const CIAM = 'https://ciam.prod.cookidoo.vorwerk-digital.com';
 /** Public OAuth2 client of the Cookidoo Android app (cookidoo-api docs/oauth-client.md). */
@@ -14,6 +14,10 @@ export const BROWSER_UA =
 const EXPIRY_MARGIN_MS = 300_000;
 const DEFAULT_EXPIRES_S = 43_200;
 const MAX_LOGIN_HOPS = 10;
+/** Unknown answers in a row after which the credentials are no longer sent. */
+const MAX_UNKNOWN_ANSWERS = 3;
+/** How much too early the next login may come: timers and clock do not agree to the millisecond. */
+const RETRY_SLACK_MS = 1000;
 /** Errors of the app redirect that say the service failed, not the credentials. */
 const TEMPORARY_OAUTH_ERRORS = ['server_error', 'temporarily_unavailable'];
 
@@ -42,11 +46,11 @@ export function pkcePair(): { verifier: string; challenge: string } {
 }
 
 /**
- * The hidden requestId of the CIAM login form; exactly one distinct value is accepted.
+ * The distinct requestId values of the CIAM login forms in a page; none when it holds no such form.
  *
- * @param html the login page
+ * @param html any page
  */
-export function extractRequestId(html: string): string {
+function requestIds(html: string): Set<string> {
     const ids = new Set<string>();
     for (const match of html.matchAll(/<input\b[^>]*>/gi)) {
         const tag = match[0];
@@ -57,6 +61,16 @@ export function extractRequestId(html: string): string {
             }
         }
     }
+    return ids;
+}
+
+/**
+ * The hidden requestId of the CIAM login form; exactly one distinct value is accepted.
+ *
+ * @param html the login page
+ */
+export function extractRequestId(html: string): string {
+    const ids = requestIds(html);
     if (ids.size !== 1) {
         throw new CookidooError(
             'parse',
@@ -64,14 +78,6 @@ export function extractRequestId(html: string): string {
         );
     }
     return [...ids][0];
-}
-
-function parseJson(text: string): unknown {
-    try {
-        return JSON.parse(text) as unknown;
-    } catch {
-        return undefined;
-    }
 }
 
 function isCiamUrl(value: unknown): value is string {
@@ -83,7 +89,7 @@ function isCiamUrl(value: unknown): value is string {
 }
 
 function parseTokens(text: string, previousRefresh: string | undefined, now: number): Tokens {
-    const body = parseJson(text);
+    const body = parseJson(text, 'token request');
     if (!isRecord(body) || typeof body.access_token !== 'string' || !body.access_token) {
         throw new CookidooError('parse', 'unexpected token answer');
     }
@@ -98,11 +104,29 @@ function parseTokens(text: string, previousRefresh: string | undefined, now: num
 }
 
 function rejected(): CookidooError {
-    return new CookidooError('auth', 'Cookidoo rejected the email address or password');
+    return new CookidooError(
+        'auth',
+        'Cookidoo rejected the email address or password. Check email and password in the instance settings.',
+    );
+}
+
+const CHECK_LOGIN = 'Check email and password; if they are correct, the login may have changed.';
+
+/**
+ * True for an answer that says neither yes nor no nor "not now". Network errors have no status.
+ *
+ * @param error failure after the credentials were sent
+ */
+function isUnknownAnswer(error: unknown): error is CookidooError {
+    if (!(error instanceof CookidooError) || error.kind === 'auth') {
+        return false;
+    }
+    const s = error.status;
+    return error.kind === 'parse' || (s !== undefined && s < 500 && s !== 403 && s !== 429);
 }
 
 /** Account and market of the login. */
-export interface AuthConfig {
+interface AuthConfig {
     /** Email address of the account. */
     email: string;
     /** Password of the account. */
@@ -115,12 +139,17 @@ export interface AuthConfig {
 export class Auth implements TokenSource {
     /** Called with every new token set, so it can be stored. */
     public onTokens: ((tokens: Tokens) => void) | undefined;
-    private tokens: Tokens | undefined;
+    /** Expired and without a refresh token until the first login. */
+    private tokens: Tokens = { accessToken: '', refreshToken: '', expiresAt: 0 };
     private margin = EXPIRY_MARGIN_MS;
     private oidc: { authorize: string; token: string } | undefined;
     private pending: Promise<void> | undefined;
     /** Set for good once the credentials were refused: trying again could lock the account. */
     private rejection: CookidooError | undefined;
+    /** The last login failed; it is not repeated before the wait is over, whoever asks. */
+    private failure: { error: unknown; at: number; waitMs: number } | undefined;
+    /** Logins in a row that Cookidoo answered in an unknown way. */
+    private unknownAnswers = 0;
 
     /**
      * @param http HTTP layer whose cookie jar the login uses
@@ -144,13 +173,21 @@ export class Auth implements TokenSource {
 
     /** The current access token, renewed five minutes (short-lived: half its life) before it expires. */
     public async accessToken(): Promise<string> {
-        if (this.rejection || !this.tokens || this.now() >= this.tokens.expiresAt - this.margin) {
+        if (this.rejection || this.failure || this.now() >= this.tokens.expiresAt - this.margin) {
             await this.renew();
         }
-        if (!this.tokens) {
-            throw new CookidooError('auth', 'not logged in');
-        }
         return this.tokens.accessToken;
+    }
+
+    /** Milliseconds until a failed login may be repeated, 0 when nothing has to wait. */
+    public retryIn(): number {
+        if (!this.failure) {
+            return 0;
+        }
+        const { at, waitMs } = this.failure;
+        const left = at + waitMs - this.now();
+        // More than the whole wait: the clock was set back.
+        return left > 0 && left <= waitMs + RETRY_SLACK_MS ? left : 0;
     }
 
     /** Refresh, or log in when there is no refresh token or it is refused. One renewal at a time. */
@@ -165,8 +202,13 @@ export class Auth implements TokenSource {
         if (this.rejection) {
             throw this.rejection;
         }
+        if (this.failure && this.retryIn() > RETRY_SLACK_MS) {
+            throw this.failure.error;
+        }
         try {
             await this.refreshOrLogin();
+            this.failure = undefined;
+            this.unknownAnswers = 0;
         } catch (error) {
             if (isAuth(error)) {
                 this.rejection = error;
@@ -176,7 +218,7 @@ export class Auth implements TokenSource {
     }
 
     private async refreshOrLogin(): Promise<void> {
-        const refreshToken = this.tokens?.refreshToken;
+        const { refreshToken } = this.tokens;
         if (refreshToken) {
             try {
                 await this.refresh(refreshToken);
@@ -187,7 +229,15 @@ export class Auth implements TokenSource {
                 }
             }
         }
-        await this.login();
+        try {
+            await this.login();
+        } catch (error) {
+            // An abort through unload is no failed login.
+            if (!this.http.closing) {
+                this.failure = { error, at: this.now(), waitMs: nextBackoff(this.failure?.waitMs) };
+            }
+            throw error;
+        }
     }
 
     private headers(): Record<string, string> {
@@ -200,7 +250,7 @@ export class Auth implements TokenSource {
             if (r.status !== 200) {
                 throw new CookidooError('request', `OIDC discovery answered ${r.status}`, r.status);
             }
-            const doc = parseJson(r.text);
+            const doc = parseJson(r.text, 'OIDC discovery');
             if (!isRecord(doc) || !isCiamUrl(doc.authorization_endpoint) || !isCiamUrl(doc.token_endpoint)) {
                 throw new CookidooError('parse', 'unexpected OIDC discovery document');
             }
@@ -232,8 +282,25 @@ export class Auth implements TokenSource {
         if (page.status !== 200) {
             throw new CookidooError('request', `login page answered ${page.status}`, page.status);
         }
-        const code = await this.submit(extractRequestId(page.text), state, new URL(page.url));
-        const r = await this.http.request(oidc.token, {
+        const requestId = extractRequestId(page.text);
+        try {
+            const code = await this.submit(requestId, state, new URL(page.url));
+            await this.exchange(oidc.token, code, verifier);
+        } catch (error) {
+            // From the third unknown answer on, more attempts could lock the account.
+            if (isUnknownAnswer(error) && ++this.unknownAnswers >= MAX_UNKNOWN_ANSWERS) {
+                throw new CookidooError(
+                    'auth',
+                    `Cookidoo answered three logins in an unexpected way (${error.message}). ${CHECK_LOGIN}`,
+                    error.status,
+                );
+            }
+            throw error;
+        }
+    }
+
+    private async exchange(url: string, code: string, verifier: string): Promise<void> {
+        const r = await this.http.request(url, {
             method: 'POST',
             headers: this.headers(),
             body: new URLSearchParams({
@@ -264,8 +331,17 @@ export class Auth implements TokenSource {
             headers: { 'user-agent': BROWSER_UA },
             body: new URLSearchParams({ requestId, username: this.cfg.email, password: this.cfg.password }),
         };
+        let status = 0;
         for (let hop = 0; hop < MAX_LOGIN_HOPS; hop++) {
             const r = await this.http.request(url, req);
+            status = r.status;
+            // Only the first answer is about the credentials.
+            if (hop === 0 && (status === 400 || status === 401)) {
+                throw new CookidooError('auth', `Cookidoo refused the login (${status}). ${CHECK_LOGIN}`, status);
+            }
+            if (hop === 0 && status === 200 && requestIds(r.text).size) {
+                throw rejected();
+            }
             if (r.status >= 400) {
                 throw new CookidooError('request', `login service answered ${r.status}`, r.status);
             }
@@ -295,12 +371,12 @@ export class Auth implements TokenSource {
                 throw rejected();
             }
             if (next.origin !== CIAM) {
-                throw new CookidooError('request', 'login service redirected to an unexpected origin');
+                throw new CookidooError('request', 'login service redirected to an unexpected origin', status);
             }
             url = next.toString();
             req = { headers: { 'user-agent': BROWSER_UA } };
         }
-        throw new CookidooError('request', 'login service redirected too often');
+        throw new CookidooError('request', 'login service redirected too often', status);
     }
 
     private async refresh(refreshToken: string): Promise<void> {

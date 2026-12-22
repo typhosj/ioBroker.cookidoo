@@ -247,6 +247,10 @@ export class Harness {
         message: (e: { message: unknown; persistentId: string }) => void;
         events: Record<string, () => void>;
         destroyed: boolean;
+        /** Ends a pending connection attempt with a login at Google. */
+        connect: () => void;
+        /** The client gives up reconnecting. */
+        fail: (error: unknown) => void;
     }[] = [];
     /** False: the connection to Google stays pending. */
     public google = true;
@@ -276,12 +280,20 @@ export class Harness {
             setTimeout(() => controller.abort(new DOMException('timeout', 'TimeoutError')), ms);
             return controller.signal;
         });
-        mock.method(push, 'defaultFactory', () => this.client());
+        mock.method(push, 'defaultFactory', (_credentials: unknown, fail: (error: unknown) => void) =>
+            this.client(fail),
+        );
     }
 
-    private client(): PushClient {
+    private client(fail: (error: unknown) => void): PushClient {
         const events: Record<string, () => void> = {};
-        const client = { message: (): void => undefined, events, destroyed: false };
+        const client = {
+            message: (): void => undefined,
+            events,
+            destroyed: false,
+            connect: (): void => undefined,
+            fail,
+        };
         this.clients.push(client);
         return {
             fcmToken: 'FCM-TOKEN',
@@ -290,7 +302,12 @@ export class Harness {
             on: (event, listener) => (events[event] = listener),
             connect: () => {
                 if (!this.google) {
-                    return new Promise(() => undefined);
+                    return new Promise(resolve => {
+                        client.connect = () => {
+                            events.ON_CONNECT();
+                            resolve();
+                        };
+                    });
                 }
                 events.ON_CONNECT();
                 return Promise.resolve();

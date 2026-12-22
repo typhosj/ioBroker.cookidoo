@@ -11,6 +11,7 @@ const CFG = { email: 'cook@example.org', password: 'secret', locale: LOCALE };
 interface CiamOptions {
     refreshStatus?: number;
     loginStatus?: number;
+    exchangeStatus?: number;
     authorizeStatus?: number;
     wrongState?: boolean;
     loginReply?: (state: string) => FakeReply;
@@ -75,6 +76,9 @@ function fakeCiam(options: CiamOptions = {}): ReturnType<typeof fakeFetch> {
         if (url.pathname === '/token-srv/token') {
             const form = new URLSearchParams(req.body);
             if (form.get('grant_type') === 'authorization_code') {
+                if (options.exchangeStatus) {
+                    return { status: options.exchangeStatus };
+                }
                 const verifier = form.get('code_verifier') ?? '';
                 const ok =
                     form.get('code') === 'CODE-1' &&
@@ -362,12 +366,213 @@ describe('auth', () => {
         expect(f.requests).to.have.length(sent);
     });
 
-    it('marks every failure of the login as cycle-wide and tries again', async () => {
-        const f = fakeCiam({ wrongState: true });
-        const auth = new Auth(new Http(f.fetch), CFG);
-        for (const logins of [1, 2]) {
-            expect((await failure(auth.accessToken())).cycleWide).to.equal(true);
-            expect(f.requests.filter(r => r.url.includes('/login-srv/'))).to.have.length(logins);
+    const MINUTE = 60_000;
+    const logins = (f: ReturnType<typeof fakeFetch>): number =>
+        f.requests.filter(r => r.url.includes('/login-srv/login')).length;
+
+    it('marks a failed login as cycle-wide and sends nothing until 1, 2, 5, 15 and 15 minutes later', async () => {
+        let now = 0;
+        const f = fakeCiam({ loginStatus: 503 });
+        const auth = new Auth(new Http(f.fetch), CFG, () => now);
+        expect(auth.retryIn()).to.equal(0);
+        let error = await failure(auth.accessToken());
+        for (const [i, minutes] of [1, 2, 5, 15, 15].entries()) {
+            expect(error.cycleWide).to.equal(true);
+            expect(auth.retryIn()).to.equal(minutes * MINUTE);
+            const sent = f.requests.length;
+            now += minutes * MINUTE - 2000;
+            for (let n = 0; n < 20; n++) {
+                expect(await failure(n % 2 ? auth.accessToken() : auth.renew())).to.equal(error);
+            }
+            expect(f.requests).to.have.length(sent);
+            expect(auth.retryIn()).to.equal(2000);
+            // A poll timer that fires a little early still gets its attempt.
+            now += 1995;
+            error = await failure(auth.accessToken());
+            expect(logins(f)).to.equal(i + 2);
         }
+    });
+
+    it('logs in again after the wait and starts over with one minute', async () => {
+        let now = 0;
+        const options: CiamOptions = { loginStatus: 503, refreshStatus: 400 };
+        const f = fakeCiam(options);
+        const auth = new Auth(new Http(f.fetch), CFG, () => now);
+        await failure(auth.accessToken());
+        now += MINUTE;
+        await failure(auth.accessToken());
+        now += 2 * MINUTE;
+        options.loginStatus = undefined;
+        expect(await auth.accessToken()).to.equal('A1');
+        expect(auth.retryIn()).to.equal(0);
+        options.loginStatus = 503;
+        await failure(auth.renew());
+        expect(auth.retryIn()).to.equal(MINUTE);
+        // The access token was refused, so it is not handed out although it has not expired.
+        const sent = f.requests.length;
+        await failure(auth.accessToken());
+        expect(f.requests).to.have.length(sent);
+    });
+
+    it('does not wait forever when the clock is set back', async () => {
+        let now = 60 * MINUTE;
+        const f = fakeCiam({ loginStatus: 503 });
+        const auth = new Auth(new Http(f.fetch), CFG, () => now);
+        await failure(auth.accessToken());
+        now = 0;
+        expect(auth.retryIn()).to.equal(0);
+        await failure(auth.accessToken());
+        expect(logins(f)).to.equal(2);
+    });
+
+    it('does not count a failed refresh or an abort through unload as a failed login', async () => {
+        const f = fakeCiam({ refreshStatus: 503 });
+        const auth = new Auth(new Http(f.fetch), CFG, () => 0);
+        auth.restore('R0');
+        await failure(auth.accessToken());
+        expect(auth.retryIn()).to.equal(0);
+
+        const http = new Http((_url, init) => {
+            http.close(true);
+            return Promise.reject(init.signal?.reason as Error);
+        });
+        const stopping = new Auth(http, CFG, () => 0);
+        await failure(stopping.accessToken());
+        expect(stopping.retryIn()).to.equal(0);
+    });
+
+    for (const [what, reply, message] of [
+        [
+            'a 400',
+            { status: 400 },
+            'Cookidoo refused the login (400). Check email and password; if they are correct, the login may have changed.',
+        ],
+        [
+            'a 401',
+            { status: 401 },
+            'Cookidoo refused the login (401). Check email and password; if they are correct, the login may have changed.',
+        ],
+        [
+            'the login form again',
+            { body: '<form><input type="hidden" name="requestId" value="REQ-2"></form>' },
+            'Cookidoo rejected the email address or password. Check email and password in the instance settings.',
+        ],
+    ] as [string, FakeReply, string][]) {
+        it(`takes ${what} in answer to the credentials for a refusal and stops`, async () => {
+            let now = 0;
+            const f = fakeCiam({ loginReply: () => reply });
+            const auth = new Auth(new Http(f.fetch), CFG, () => now);
+            const error = await failure(auth.accessToken());
+            expect(error.kind).to.equal('auth');
+            expect(error.message).to.equal(message);
+            now += 60 * MINUTE;
+            expect(await failure(auth.accessToken())).to.equal(error);
+            expect(logins(f)).to.equal(1);
+        });
+    }
+
+    // Kinds of the errors of several logins, each after the longest wait.
+    const attempts = async (count: number, reply: (attempt: number, hop: string) => FakeReply): Promise<string[]> => {
+        let now = 0;
+        let attempt = 0;
+        const f = fakeFetch(req => {
+            const url = new URL(req.url);
+            if (url.pathname.endsWith('openid-configuration')) {
+                return { body: { authorization_endpoint: `${CIAM}/a`, token_endpoint: `${CIAM}/t` } };
+            }
+            if (url.pathname === '/a') {
+                attempt++;
+                return { body: '<input name="requestId" value="R">' };
+            }
+            return reply(attempt, url.pathname);
+        });
+        const auth = new Auth(new Http(f.fetch), CFG, () => now);
+        const kinds: string[] = [];
+        for (let i = 0; i < count; i++) {
+            now += 15 * MINUTE;
+            kinds.push((await failure(auth.accessToken())).kind);
+        }
+        expect(attempt).to.equal(kinds.includes('auth') ? kinds.indexOf('auth') + 1 : count);
+        return kinds;
+    };
+
+    it('does not take a 400 or 401 of a later redirect hop for a refusal at once', async () => {
+        for (const status of [400, 401]) {
+            const kinds = await attempts(4, (_attempt, hop) =>
+                hop === '/login-srv/login' ? redirect(`${CIAM}/next`) : { status },
+            );
+            expect(kinds).to.deep.equal(['request', 'request', 'auth', 'auth']);
+        }
+    });
+
+    it('stops after three unknown answers in a row to the credentials', async () => {
+        const unknown: [string, FakeReply][] = [
+            ['request', { status: 200, body: 'maintenance, requestId' }],
+            ['request', { status: 302 }],
+            ['request', { status: 404 }],
+            ['request', redirect('https://evil.example/x?a=1')],
+            ['request', redirect(`${CIAM}/login-srv/login`)],
+            ['parse', redirect('http://[')],
+            ['parse', redirect('com.vorwerk.cookidoo://code-grant?code=C&state=other')],
+        ];
+        for (const [kind, reply] of unknown) {
+            expect(await attempts(4, () => reply)).to.deep.equal([kind, kind, 'auth', 'auth']);
+        }
+    });
+
+    it('stops after three unknown answers to the token exchange, too', async () => {
+        let now = 0;
+        const f = fakeCiam({ exchangeStatus: 400 });
+        const auth = new Auth(new Http(f.fetch), CFG, () => now);
+        const errors: CookidooError[] = [];
+        for (let i = 0; i < 4; i++) {
+            errors.push(await failure(auth.accessToken()));
+            now += 15 * MINUTE;
+        }
+        expect(errors.map(e => e.kind)).to.deep.equal(['request', 'request', 'auth', 'auth']);
+        expect(errors[2].message).to.equal(
+            'Cookidoo answered three logins in an unexpected way (token exchange answered 400). ' +
+                'Check email and password; if they are correct, the login may have changed.',
+        );
+        expect(logins(f)).to.equal(3);
+    });
+
+    it('does not count outages among the unknown answers', async () => {
+        const outages: ((hop: string) => FakeReply)[] = [
+            () => ({ status: 403 }),
+            () => ({ status: 429 }),
+            () => ({ status: 500 }),
+            () => ({ status: 503 }),
+            () => {
+                throw new Error('socket hang up');
+            },
+        ];
+        for (const outage of outages) {
+            expect(await attempts(5, (_attempt, hop) => outage(hop))).to.deep.equal(Array(5).fill('request'));
+        }
+        // They do not end the row either.
+        expect(await attempts(5, attempt => ({ status: attempt === 2 || attempt === 4 ? 503 : 404 }))).to.deep.equal([
+            ...Array<string>(4).fill('request'),
+            'auth',
+        ]);
+    });
+
+    it('counts unknown answers from the start after a success', async () => {
+        let now = 0;
+        const options: CiamOptions = { loginStatus: 404, refreshStatus: 400 };
+        const auth = new Auth(new Http(fakeCiam(options).fetch), CFG, () => now);
+        const attempt = async (loginStatus: number | undefined): Promise<string> => {
+            now += 15 * MINUTE;
+            options.loginStatus = loginStatus;
+            return auth.renew().then(
+                () => 'ok',
+                (e: unknown) => (e as CookidooError).kind,
+            );
+        };
+        const results: string[] = [];
+        for (const status of [404, 404, undefined, 404, 404, 404]) {
+            results.push(await attempt(status));
+        }
+        expect(results).to.deep.equal(['request', 'request', 'ok', 'request', 'request', 'auth']);
     });
 });
