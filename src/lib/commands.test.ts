@@ -27,10 +27,12 @@ const ULID = '01K2CTJ9Y1BABRG5MXK44CFZS4';
 describe('commands', () => {
     it('knows exactly the command states', () => {
         const writable = AREAS.flatMap(area => AREA_STATES[area]).filter(def => def.write);
-        expect([...COMMANDS].sort()).to.deep.equal(writable.map(def => def.id).sort());
+        // The search is written to search.query, main.ts maps it.
+        expect([...COMMANDS].sort()).to.deep.equal([...writable.map(def => def.id), 'search.recipes'].sort());
         expect(isCommand('shoppingList.addItem')).to.equal(true);
         expect(isCommand('shoppingList.json')).to.equal(false);
         expect(areaOf('calendar.addRecipe')).to.equal('calendar');
+        expect(areaOf('search.recipes')).to.equal(undefined);
     });
 
     it('accepts recipe IDs, own recipe IDs and Cookidoo URLs only', () => {
@@ -127,6 +129,13 @@ describe('commands', () => {
             'error',
         );
         expect(parseCommand('recipes.copy', { recipe: ULID }, TODAY)).to.have.property('error');
+        expect(parseCommand('search.recipes', { query: ' Suppe ' }, TODAY)).to.deep.equal({
+            command: { name: 'search.recipes', query: 'Suppe' },
+        });
+        expect(parseCommand('search.recipes', { query: 'x'.repeat(100) }, TODAY)).to.have.property('command');
+        for (const query of ['', '  ', 'x'.repeat(101), 5, null, undefined]) {
+            expect(parseCommand('search.recipes', { query }, TODAY)).to.have.property('error');
+        }
         expect(parseCommand('recipes.remove', { recipe: 'r1' }, TODAY)).to.have.property('error');
         expect(parseCommand('collections.create', { title: 'x'.repeat(101) }, TODAY)).to.have.property('error');
         expect(parseCommand('collections.addRecipe', { collection: ULID, recipe: 'r1' }, TODAY)).to.deep.equal({

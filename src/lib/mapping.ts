@@ -3,6 +3,7 @@ import { CookidooError, isRecord, num, str } from './util';
 export const MAX_ENTRIES = 500;
 export const MAX_TEXT_STATE = 2000;
 export const MAX_PAGES = 20;
+export const MAX_HITS = 20;
 
 export type Values = Record<string, string | number | boolean | null>;
 
@@ -253,6 +254,43 @@ export function parseOwnRecipes(raw: unknown): OwnRecipe[] {
  */
 export function recipesValues(recipes: OwnRecipe[], onDrop?: OnDrop): Values {
     return { json: JSON.stringify(cap(recipes, onDrop)), count: recipes.length };
+}
+
+// ---- recipe search
+
+/** A hit of the recipe search. */
+export interface SearchHit {
+    /** Recipe ID */
+    id: string;
+    /** Recipe title */
+    title: string;
+    /** Seconds */
+    totalTime: number | null;
+    /** Average rating, up to 5 */
+    rating: number | null;
+}
+
+/**
+ * The first MAX_HITS hits of a recipe search.
+ *
+ * @param raw answer of `search:home`
+ */
+export function parseSearch(raw: unknown): SearchHit[] {
+    const entries = list(object(raw, 'search result').data, 'search result');
+    const hits: SearchHit[] = [];
+    for (const entry of entries) {
+        const id = isRecord(entry) ? str(entry.id) : null;
+        if (isRecord(entry) && id) {
+            hits.push({
+                id,
+                title: str(entry.title) ?? id,
+                totalTime: num(entry.totalTime),
+                rating: num(entry.rating),
+            });
+        }
+    }
+    requireUsable(entries, hits.length, 'search result');
+    return hits.slice(0, MAX_HITS);
 }
 
 // ---- week plan

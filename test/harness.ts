@@ -152,6 +152,7 @@ function cookidoo(): Route {
         [/^\/created-recipes\/de-DE$/, () => fixture('own-recipes.json')],
         [/^\/organize\/de-DE\/api\/custom-list$/, () => fixture('custom-collections.json')],
         [/^\/organize\/de-DE\/api\/managed-list$/, () => fixture('managed-collections.json')],
+        [/^\/search\/de-DE$/, () => fixture('search.json')],
         [/^\/ownership\/subscriptions$/, () => fixture('subscriptions.json')],
         [/^\/customer-devices\/api\/my-devices\/versions$/, () => fixture('devices.json')],
         [/^\/devices$/, () => fixture('monitored.json')],

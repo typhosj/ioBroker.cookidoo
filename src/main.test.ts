@@ -370,6 +370,46 @@ describe('main', () => {
             expect(h.requests).to.have.length(before);
         });
 
+        it('searches recipes from the state and with sendTo', async () => {
+            const h = await new Harness({ shoppingList: false, recipes: false }).start();
+            const before = h.requests.length;
+            h.write('search.query', 'Kürbis & Suppe');
+            await settle();
+            expect(h.db.states.get('cookidoo.0.search.query')).to.deep.equal({ val: 'Kürbis & Suppe', ack: true });
+            const hits = JSON.parse(String(h.val('search.results'))) as object[];
+            expect(hits[0]).to.deep.equal({ id: 'r100001', title: 'Kürbissuppe', totalTime: 1800, rating: 4.7 });
+            // One request: a search changes nothing, so no area is read again.
+            expect(h.requests.slice(before).map(r => r.url)).to.deep.equal([
+                'https://cookidoo.de/search/de-DE?query=K%C3%BCrbis+%26+Suppe&limit=20',
+            ]);
+
+            h.intercept = req => (req.url.includes('/search/de-DE?') ? { body: { data: [] } } : undefined);
+            h.send('search.recipes', { query: 'nothing' });
+            await settle();
+            expect(h.answers).to.deep.equal([{ ok: true, recipes: [] }]);
+            expect(JSON.parse(String(h.val('search.results')))).to.deep.equal(hits);
+            h.write('search.query', 'nothing');
+            await settle();
+            expect(h.val('search.results')).to.equal('[]');
+            expect(h.problems).to.deep.equal([]);
+        });
+
+        it('keeps the results and the query unconfirmed when the search fails', async () => {
+            const h = await new Harness().start();
+            h.write('search.query', 'Suppe');
+            await settle();
+            const results = h.val('search.results');
+            h.intercept = req => (req.url.includes('/search/de-DE?') ? { body: { data: 'x' } } : undefined);
+            h.write('search.query', 'Brot');
+            await settle();
+            h.write('search.query', '');
+            await settle();
+            expect(h.val('search.results')).to.equal(results);
+            expect(h.db.states.get('cookidoo.0.search.query')?.ack).to.equal(false);
+            expect(h.problems).to.have.length(2);
+            expect(h.problems[1]).to.contain('invalid query');
+        });
+
         it('answers unknown commands and writes the diagnostics file', async () => {
             const h = await new Harness().start();
             h.send('shoppingList.fly');

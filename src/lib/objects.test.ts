@@ -6,6 +6,7 @@ import {
     CHANNELS,
     INFO_STATES,
     PUSH_STATE,
+    SEARCH_STATES,
     SESSION_STATES,
     type StateDef,
 } from './objects';
@@ -14,6 +15,7 @@ const all: StateDef[] = [
     ...INFO_STATES,
     PUSH_STATE,
     ...SESSION_STATES,
+    ...SEARCH_STATES,
     ...AREAS.flatMap(a => AREA_STATES[a]),
     ...APPLIANCE_STATES,
 ];
@@ -47,7 +49,7 @@ describe('objects', () => {
                 expect(def.read).to.equal(true);
             }
         }
-        expect(all.filter(def => def.write)).to.have.length(17);
+        expect(all.filter(def => def.write)).to.have.length(18);
     });
 
     it('types JSON states as strings and gives temperatures a unit', () => {

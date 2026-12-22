@@ -12,6 +12,7 @@ import {
     parseCommand,
     runCommand,
     type CommandName,
+    type CommandResult,
 } from './lib/commands';
 import { normalizeConfig, type Settings } from './lib/config';
 import { RingBuffer, buildDiagnostics } from './lib/diagnostics';
@@ -43,6 +44,7 @@ import {
     CHANNELS,
     INFO_STATES,
     PUSH_STATE,
+    SEARCH_STATES,
     SESSION_STATES,
     type Area,
     type StateDef,
@@ -68,7 +70,7 @@ const DAY_MS = 86_400_000;
 const UNLOAD_WAIT_MS = 3000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Answer = { ok: true; id?: string } | { ok: false; error: string };
+type Answer = ({ ok: true } & CommandResult) | { ok: false; error: string };
 
 class Cookidoo extends utils.Adapter {
     private settings: Settings | undefined;
@@ -191,7 +193,10 @@ class Cookidoo extends utils.Adapter {
             });
         }
         this.api = new Api(http, auth, settings.locale);
-        for (const def of AREAS.filter(area => settings[area]).flatMap(area => AREA_STATES[area])) {
+        for (const def of [
+            ...SEARCH_STATES,
+            ...AREAS.filter(area => settings[area]).flatMap(area => AREA_STATES[area]),
+        ]) {
             if (def.write && !this.stopped) {
                 await this.subscribeStatesAsync(def.id);
             }
@@ -307,6 +312,10 @@ class Cookidoo extends utils.Adapter {
             native: {},
         });
         for (const def of [...INFO_STATES, ...SESSION_STATES]) {
+            await this.ensureState('', def);
+        }
+        await this.ensureObject('search', { type: 'channel', common: { name: CHANNELS.search }, native: {} });
+        for (const def of SEARCH_STATES) {
             await this.ensureState('', def);
         }
         for (const area of AREAS) {
@@ -747,7 +756,8 @@ class Cookidoo extends utils.Adapter {
         if (!state || state.ack || !id.startsWith(`${this.namespace}.`)) {
             return;
         }
-        const name = id.slice(this.namespace.length + 1);
+        const stateId = id.slice(this.namespace.length + 1);
+        const name = stateId === 'search.query' ? 'search.recipes' : stateId;
         if (!isCommand(name)) {
             return;
         }
@@ -758,9 +768,11 @@ class Cookidoo extends utils.Adapter {
         }
         this.submit(name, message.message, answer => {
             if (answer.ok) {
-                this.setStateAsync(name, state.val, true).catch((e: unknown) =>
-                    this.log.debug(`${name} not acknowledged: ${errorText(e)}`),
-                );
+                // The results first: a confirmed query means they belong to it.
+                const results = answer.recipes && this.write('search.results', JSON.stringify(answer.recipes));
+                Promise.resolve(results)
+                    .then(() => this.setStateAsync(stateId, state.val, true))
+                    .catch((e: unknown) => this.log.debug(`${name} not acknowledged: ${errorText(e)}`));
             }
         });
     }
@@ -781,7 +793,7 @@ class Cookidoo extends utils.Adapter {
             return fail('not logged in to Cookidoo');
         }
         const area = areaOf(name);
-        if (!this.settings[area]) {
+        if (area && !this.settings[area]) {
             return fail('this area is switched off in the instance settings');
         }
         const parsed = parseCommand(name, message, localDay(Date.now()));
@@ -794,9 +806,9 @@ class Cookidoo extends utils.Adapter {
             if (!api) {
                 return fail('not logged in to Cookidoo');
             }
-            let id: string | undefined;
+            let result: CommandResult;
             try {
-                ({ id } = await runCommand(parsed.command, { api, now: Date.now }));
+                result = await runCommand(parsed.command, { api, now: Date.now });
             } catch (e) {
                 fail(this.stopped ? 'adapter is stopping, the command may have been carried out' : errorText(e));
                 if (isAuth(e)) {
@@ -804,7 +816,10 @@ class Cookidoo extends utils.Adapter {
                 }
                 return;
             }
-            done(id ? { ok: true, id } : { ok: true });
+            done({ ok: true, ...result });
+            if (!area) {
+                return;
+            }
             try {
                 await this.loadArea(area);
             } catch (e) {

@@ -12,6 +12,7 @@ import {
     parseModels,
     parseMonitored,
     parseOwnRecipes,
+    parseSearch,
     parseShopping,
     parseSubscriptions,
     parseWeek,
@@ -22,6 +23,22 @@ import {
 import { CookidooError } from './util';
 
 describe('mapping', () => {
+    it('reads search hits, also without time and rating', () => {
+        expect(parseSearch(fixture('search.json'))).to.deep.equal([
+            { id: 'r100001', title: 'Kürbissuppe', totalTime: 1800, rating: 4.7 },
+            { id: 'r100002', title: 'Kürbis-Kokos-Suppe', totalTime: null, rating: null },
+        ]);
+        expect(parseSearch({ data: [] })).to.deep.equal([]);
+        const many = Array.from({ length: 21 }, (_v, i) => ({ id: `r${i}`, title: 'x' }));
+        expect(parseSearch({ data: many })).to.have.length(20);
+        expect(parseSearch({ data: [null, { title: 'no ID' }, { id: 'r1' }] })).to.deep.equal([
+            { id: 'r1', title: 'r1', totalTime: null, rating: null },
+        ]);
+        for (const bad of [undefined, null, [], {}, { data: 'x' }, { data: [{}] }]) {
+            expect(() => parseSearch(bad), JSON.stringify(bad)).to.throw(CookidooError);
+        }
+    });
+
     it('treats the amount 0 as no amount', () => {
         const parse = (quantity: unknown): ReturnType<typeof parseShopping> =>
             parseShopping({

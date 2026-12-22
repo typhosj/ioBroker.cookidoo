@@ -6,7 +6,7 @@
 [![Downloads](https://img.shields.io/npm/dm/iobroker.cookidoo.svg)](https://www.npmjs.com/package/iobroker.cookidoo)
 ![Test and Release](https://github.com/typhosj/ioBroker.cookidoo/workflows/Test%20and%20Release/badge.svg)
 
-Connects a [Vorwerk Cookidoo](https://cookidoo.de) account to ioBroker: shopping list, week plan, your own recipes, collections, and the live cooking state of a Thermomix TM7. Only the live cooking state needs a TM7; everything else works with any Cookidoo account.
+Connects a [Vorwerk Cookidoo](https://cookidoo.de) account to ioBroker: shopping list, week plan, your own recipes, collections, recipe search, and the live cooking state of a Thermomix TM7. Only the live cooking state needs a TM7; everything else works with any Cookidoo account.
 
 ## Disclaimer
 
@@ -70,6 +70,7 @@ If Cookidoo refuses only one list (error 403), that list keeps its last values, 
 | `calendar.week` | Current week and the following weeks from the settings |
 | `recipes.json`, `.count` | My recipes |
 | `collections.custom`, `.managed` | Your own collections, and the Vorwerk collections you added |
+| `search.results` | Recipes found by the last search written to `search.query` |
 
 `<id>` is the first 12 characters of the appliance's remote monitoring ID. An appliance appears when Cookidoo lists it for remote monitoring or when its first message arrives.
 
@@ -89,6 +90,7 @@ The states below `session` hold the encrypted login and push registration. The a
 - `calendar.week`: an array of such days
 - `recipes.json`: `[{id, title, totalTime, servings, basedOn}]`. `basedOn` is the ID of the copied Cookidoo recipe or `null`.
 - `collections.custom` and `.managed`: `[{id, title, chapters: [{title, recipes: [{id, title}]}]}]`
+- `search.results`: `[{id, title, totalTime, rating}]`, at most 20 hits in Cookidoo's order; `[]` when nothing was found. `rating` is the average rating up to 5, or `null`.
 
 `totalTime` is in seconds. Times, servings and the title of an own recipe in the week plan are `null` when unknown.
 
@@ -112,6 +114,7 @@ Write the value with `ack: false`. On success the adapter confirms the value wit
 | `collections.remove` | One of your own collections |
 | `collections.addRecipe`, `.removeRecipe` | `{"collection": "<ID of your collection>", "recipe": "r907016"}`; Cookidoo recipes only |
 | `collections.addManaged`, `.removeManaged` | Vorwerk collection, e.g. `col500561` |
+| `search.query` | Search text, 1 to 100 characters, e.g. `Pumpkin soup`. The adapter writes `search.results` before it confirms the value. |
 
 - **Recipe:** the ID of a Cookidoo recipe (`r907016`), the ID of one of your own recipes (26 characters, from `recipes.json`), or the `https` address of the recipe page on Cookidoo.
 - **Collection:** the ID from `collections.custom` or `.managed`, or the `https` address of its page on Cookidoo.
@@ -139,10 +142,21 @@ The answer is `{ ok: true, id: '…' }` or `{ ok: false, error: 'not found' }`. 
 | `collections.create` | `{title}` |
 | `collections.remove`, `.addManaged`, `.removeManaged` | `{collection}` |
 | `collections.addRecipe`, `.removeRecipe` | `{collection, recipe}` |
+| `search.recipes` | `{query}` |
+
+`search.recipes` answers `{ ok: true, recipes: [...] }` with the entries of `search.results` and leaves that state unchanged. The ID of a hit works in all recipe commands, for example to plan the first one for today:
+
+```js
+sendTo('cookidoo.0', 'search.recipes', { query: 'Pumpkin soup' }, answer => {
+    if (answer.ok && answer.recipes.length) {
+        sendTo('cookidoo.0', 'calendar.addRecipe', { recipe: answer.recipes[0].id });
+    }
+});
+```
 
 ## Not supported
 
-The live cooking state of models other than the TM7, starting or controlling the appliance, creating or editing recipe content, and the Cookidoo recipe search.
+The live cooking state of models other than the TM7, starting or controlling the appliance, creating or editing recipe content, and filters for the recipe search.
 
 ## Diagnostics
 
@@ -165,7 +179,7 @@ Email addresses, passwords, tokens and long IDs are removed from the live messag
 
 ### **WORK IN PROGRESS**
 
-- (typhosj) Initial release: shopping list, week plan, own recipes and collections with commands; live cooking state of the Thermomix TM7, not yet tested with an appliance
+- (typhosj) Initial release: shopping list, week plan, own recipes and collections with commands; recipe search; live cooking state of the Thermomix TM7, not yet tested with an appliance
 
 ## License
 

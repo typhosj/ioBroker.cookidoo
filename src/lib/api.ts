@@ -17,6 +17,7 @@ export const RELS = {
     'planning:api-my-day-recipes': ['planning', 'planning/{language}/api/my-day/{day}/recipes/{recipe}'],
     'customer-recipes:recipe-create': ['created-recipes', 'created-recipes/{language}'],
     'customer-recipes:recipe-details': ['created-recipes', 'created-recipes/{language}/{id}'],
+    'search:home': ['search', 'search/{language}'],
     'recipe:details': ['recipes/recipe', 'recipes/recipe/{language}/{id}'],
     'organize:api-custom-list': ['organize', 'organize/{language}/api/custom-list'],
     'organize:api-custom-list-modify': ['organize', 'organize/{language}/api/custom-list/{id}'],
@@ -276,6 +277,18 @@ export class Api {
         );
     }
 
+    // ---- recipe search
+
+    /**
+     * Searches the Cookidoo recipes.
+     *
+     * @param query search text
+     * @param limit most hits
+     */
+    public searchRecipes(query: string, limit: number): Promise<unknown> {
+        return this.rel('GET', 'search:home', {}, { query: { query, limit: String(limit) } });
+    }
+
     // ---- own recipes
 
     /**
@@ -446,7 +459,7 @@ export class Api {
     /** Reads the discovery documents of all services. */
     private async resolve(): Promise<Map<Rel, string>> {
         const links = new Map<string, Record<string, string>>();
-        // One after another: seven requests once per run, no burst towards Cloudflare.
+        // One after another: eight requests once per run, no burst towards Cloudflare.
         for (const service of new Set(Object.values(RELS).map(([s]) => s))) {
             const r = await this.http.request(`${this.locale.origin}/${service}/.well-known/home`, {
                 headers: { accept: 'application/json', 'user-agent': BROWSER_UA },

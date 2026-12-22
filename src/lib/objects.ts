@@ -23,12 +23,13 @@ export interface StateDef {
     states?: Record<string, string>;
 }
 
-export const CHANNELS: Record<Area | 'appliances' | 'session', string> = {
+export const CHANNELS: Record<Area | 'appliances' | 'search' | 'session', string> = {
     shoppingList: 'Shopping list',
     recipes: 'My recipes',
     calendar: 'Week plan',
     collections: 'Collections',
     appliances: 'Appliances',
+    search: 'Recipe search',
     session: 'Session (written by the adapter)',
 };
 
@@ -58,6 +59,12 @@ export const SESSION_STATES: readonly StateDef[] = [
     ro('session.refreshToken', 'Login (encrypted)', 'string', 'text'),
     ro('session.fcmCredentials', 'Push registration (encrypted)', 'string', 'text'),
     ro('session.mobileAppId', 'Installation ID sent to Cookidoo', 'string', 'text'),
+];
+
+/** Always there: a search causes no traffic until it is used. */
+export const SEARCH_STATES: readonly StateDef[] = [
+    command('search.query', 'Search recipes'),
+    ro('search.results', 'Recipes found', 'string', 'json'),
 ];
 
 export const AREA_STATES: Record<Area, readonly StateDef[]> = {

@@ -263,6 +263,15 @@ tests.integration(path.join(__dirname, '..'), {
                 await waitFor('shoppingList.text', state => state.val.endsWith(', Brot'));
             });
 
+            it('searches recipes', async () => {
+                await command('search.query', 'Kürbis');
+                await waitFor('search.query', state => state.ack && state.val === 'Kürbis');
+                expect(JSON.parse((await getState('search.results')).val)[0].id).to.equal('r100001');
+                const answer = await sendTo('search.recipes', { query: 'Kürbis' });
+                expect(answer.ok).to.equal(true);
+                expect(answer.recipes).to.have.length(2);
+            });
+
             it('ignores acknowledged writes and leaves a failed command unacknowledged', async () => {
                 await command('shoppingList.addItem', 'Käse', true);
                 await command('shoppingList.checkItem', 'Brötchen');

@@ -76,6 +76,7 @@ function hal(service) {
 const READS = [
     [/^\/shopping\/de-DE$/, () => shopping],
     [/^\/planning\/de-DE\/api\/my-week\/\d{4}-\d{2}-\d{2}$/, () => fixture('week.json')],
+    [/^\/search\/de-DE$/, () => fixture('search.json')],
     [/^\/created-recipes\/de-DE$/, () => fixture('own-recipes.json')],
     [/^\/organize\/de-DE\/api\/custom-list$/, () => fixture('custom-collections.json')],
     [/^\/organize\/de-DE\/api\/managed-list$/, () => fixture('managed-collections.json')],

@@ -1,0 +1,25 @@
+{
+    "data": [
+        {
+            "id": "r100001",
+            "title": "Kürbissuppe",
+            "rating": 4.7,
+            "numberOfRatings": 132,
+            "publishedAt": "2024-04-21T22:00:00Z",
+            "image": "https://assets.example.com/{transformation}/a",
+            "totalTime": 1800,
+            "objectID": "r100001",
+            "descriptiveAssets": [
+                {
+                    "square": "https://assets.example.com/{transformation}/a"
+                }
+            ]
+        },
+        {
+            "id": "r100002",
+            "title": "Kürbis-Kokos-Suppe",
+            "publishedAt": "2025-01-02T03:04:05Z",
+            "objectID": "r100002"
+        }
+    ]
+}

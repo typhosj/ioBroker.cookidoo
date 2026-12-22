@@ -1,6 +1,14 @@
 import type { Api, RecipeRef } from './api';
 import { LOCALES } from './locales';
-import { createdId, parseShopping, servingsOf, type ShoppingItem } from './mapping';
+import {
+    createdId,
+    MAX_HITS,
+    parseSearch,
+    parseShopping,
+    servingsOf,
+    type SearchHit,
+    type ShoppingItem,
+} from './mapping';
 import type { Area } from './objects';
 import { isRecord, MAX_TEXT } from './util';
 
@@ -22,6 +30,7 @@ export const COMMANDS = [
     'collections.removeRecipe',
     'collections.addManaged',
     'collections.removeManaged',
+    'search.recipes',
 ] as const;
 
 export type CommandName = (typeof COMMANDS)[number];
@@ -89,6 +98,12 @@ export type Command =
           collection: string;
           /** Recipe */
           recipe: string;
+      }
+    | {
+          /** Command */
+          name: 'search.recipes';
+          /** Search text */
+          query: string;
       };
 
 /** A command that cannot run; the message is short English and safe to return to the caller. */
@@ -102,7 +117,7 @@ const DAY_MS = 86_400_000;
 const HOSTS = new Set(LOCALES.map(l => new URL(l.origin).hostname));
 
 /** Field of the message object each command reads its single value from. */
-const FIELD: Record<CommandName, 'name' | 'item' | 'recipe' | 'title' | 'collection' | 'json' | 'none'> = {
+const FIELD: Record<CommandName, 'name' | 'item' | 'recipe' | 'title' | 'collection' | 'query' | 'json' | 'none'> = {
     'shoppingList.addItem': 'name',
     'shoppingList.checkItem': 'item',
     'shoppingList.uncheckItem': 'item',
@@ -120,6 +135,7 @@ const FIELD: Record<CommandName, 'name' | 'item' | 'recipe' | 'title' | 'collect
     'collections.removeRecipe': 'json',
     'collections.addManaged': 'collection',
     'collections.removeManaged': 'collection',
+    'search.recipes': 'query',
 };
 
 /**
@@ -132,12 +148,12 @@ export function isCommand(name: string): name is CommandName {
 }
 
 /**
- * The area a command changes, fetched again after it ran.
+ * The area a command changes, fetched again after it ran; undefined for the search, which changes nothing.
  *
  * @param name command name
  */
-export function areaOf(name: CommandName): Area {
-    return name.split('.')[0] as Area;
+export function areaOf(name: CommandName): Area | undefined {
+    return name === 'search.recipes' ? undefined : (name.split('.')[0] as Area);
 }
 
 /**
@@ -381,6 +397,10 @@ export function parseCommand(
                 ? { command: { name, collection, recipe: recipe.id } }
                 : fail('recipe (Cookidoo recipe)');
         }
+        case 'search.recipes': {
+            const t = text(message.query, 100);
+            return t ? { command: { name, query: t } } : fail('query (1–100 characters)');
+        }
     }
 }
 
@@ -392,13 +412,21 @@ interface CommandDeps {
     now: () => number;
 }
 
+/** What a command created, changed or found. */
+export interface CommandResult {
+    /** ID of the item, recipe or collection */
+    id?: string;
+    /** Hits of a search */
+    recipes?: SearchHit[];
+}
+
 /**
- * Runs a validated command; resolves with the ID of what it created or changed.
+ * Runs a validated command.
  *
  * @param cmd validated command
  * @param deps API and clock
  */
-export async function runCommand(cmd: Command, deps: CommandDeps): Promise<{ id?: string }> {
+export async function runCommand(cmd: Command, deps: CommandDeps): Promise<CommandResult> {
     const { api } = deps;
     switch (cmd.name) {
         case 'shoppingList.addItem':
@@ -469,6 +497,8 @@ export async function runCommand(cmd: Command, deps: CommandDeps): Promise<{ id?
         case 'collections.removeManaged':
             await api.removeManaged(cmd.collection);
             return { id: cmd.collection };
+        case 'search.recipes':
+            return { recipes: parseSearch(await api.searchRecipes(cmd.query, MAX_HITS)) };
     }
 }
 
