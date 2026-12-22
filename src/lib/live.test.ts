@@ -43,10 +43,27 @@ describe('live', () => {
         expect(parseTimestamp('soon')).to.equal(null);
     });
 
+    it('rejects timestamps that are not ISO text or epoch values', () => {
+        for (const none of ['-1', 'n/a 1', 'step 5', '0001-01-01T00:00:00Z', '0', 0, -1, Number.NaN, null, {}]) {
+            expect(parseTimestamp(none), JSON.stringify(none)).to.equal(null);
+        }
+    });
+
+    it('rejects timestamps beyond the largest valid date', () => {
+        expect(parseTimestamp(8.64e15)).to.equal(8.64e15);
+        expect(parseTimestamp('8640000000000000')).to.equal(8.64e15);
+        expect(parseTimestamp(8.64e15 + 1)).to.equal(null);
+        expect(parseTimestamp('8640000000000001')).to.equal(null);
+        expect(parseTimestamp(1e300)).to.equal(null);
+    });
+
     it('parses steps', () => {
         expect(parseStep('5/9')).to.deep.equal({ step: '5/9', stepNumber: 5, stepTotal: 9 });
         expect(parseStep('5')).to.deep.equal({ step: '5', stepNumber: null, stepTotal: null });
         expect(parseStep('')).to.deep.equal({ step: null, stepNumber: null, stepTotal: null });
+        for (const step of ['5/', '/9', '1000/2']) {
+            expect(parseStep(step)).to.deep.equal({ step, stepNumber: null, stepTotal: null });
+        }
     });
 
     it('decodes a push payload', () => {
@@ -75,6 +92,69 @@ describe('live', () => {
         expect(decodeCookState({ deviceId: DEVICE })).to.equal(undefined);
         expect(decodeCookState({ deviceId: DEVICE, state: 'BOILING' })).to.equal(undefined);
         expect(decodeCookState({ state: 'RUNNING' })).to.equal(undefined);
+    });
+
+    it('does not apply a state that is unknown, STALE or not text', () => {
+        for (const state of ['STALE', 'stale', 1, {}, ['RUNNING'], true, null]) {
+            expect(decodeCookState({ deviceId: DEVICE, state }), JSON.stringify(state)).to.equal(undefined);
+        }
+    });
+
+    it('turns text fields of the wrong type into null', () => {
+        const state = decodeCookState({
+            deviceId: DEVICE,
+            state: 'RUNNING',
+            leadingText: 5,
+            recipeId: {},
+            trailingText: ['5/9'],
+            messageBody: true,
+            messageTitle: 7,
+            messageCriticality: {},
+        });
+        expect(state?.values).to.deep.include({
+            recipe: null,
+            recipeId: null,
+            step: null,
+            stepNumber: null,
+            stepTotal: null,
+            message: null,
+            messageTitle: null,
+            messageCriticality: null,
+        });
+    });
+
+    it('reads the message fields and the recipe ID', () => {
+        const state = decodeCookState({
+            deviceId: DEVICE,
+            state: 'DONE',
+            recipeId: 'r123456',
+            messageBody: 'Guten Appetit',
+            messageTitle: 'Fertig',
+            messageCriticality: 'INFO',
+        });
+        expect(state?.values).to.deep.include({
+            recipeId: 'r123456',
+            message: 'Guten Appetit',
+            messageTitle: 'Fertig',
+            messageCriticality: 'INFO',
+        });
+    });
+
+    it('reads the fallback keys', () => {
+        const at = 1_766_300_000_000;
+        const decode = (fields: Record<string, unknown>): ReturnType<typeof decodeCookState> =>
+            decodeCookState({ deviceId: DEVICE, state: 'RUNNING', ...fields });
+        const state = decode({
+            leadingInfoText: 'Brot',
+            trailingInfoText: '2/4',
+            completedTimestamp: at,
+            staleTimestamp: at + 1,
+        });
+        expect(state?.values).to.deep.include({ recipe: 'Brot', stepNumber: 2, finishAt: at });
+        expect(state?.staleAt).to.equal(at + 1);
+        expect(decode({ infoText: 'Suppe' })?.values.recipe).to.equal('Suppe');
+        expect(decode({ endTimestamp: at })?.values.finishAt).to.equal(at);
+        expect(decode({ completedDate: 'soon', endTimestamp: at })?.values.finishAt).to.equal(at);
     });
 
     describe('tracker', () => {
@@ -119,7 +199,7 @@ describe('live', () => {
             clock.advance(59_999);
             expect(writes).to.have.length(2);
             clock.advance(1);
-            expect(writes.at(-1)).to.deep.equal(['22e920b2d618', { status: 'stale' }]);
+            expect(writes.at(-1)).to.deep.equal(['22e920b2d618', { status: 'stale', active: false }]);
             clock.advance(60_000);
             expect(writes.at(-1)).to.deep.equal(['22e920b2d618', CLEARED]);
             expect(clock.count).to.equal(0);
@@ -128,7 +208,7 @@ describe('live', () => {
         it('fires past dates at once and never arms a timer beyond the timer range', () => {
             push({ state: 'DONE', staleDate: iso(-1000), dismissalDate: iso(40 * 86_400_000) });
             clock.advance(0);
-            expect(writes.at(-1)?.[1]).to.deep.equal({ status: 'stale' });
+            expect(writes.at(-1)?.[1]).to.deep.equal({ status: 'stale', active: false });
             expect(clock.count).to.equal(0);
         });
 
@@ -162,7 +242,35 @@ describe('live', () => {
             expect(clock.count).to.equal(0);
             push({ state: 'RUNNING', dismissalDate: iso(max) });
             expect(clock.count).to.equal(1);
-            push({ state: 'RUNNING', staleDate: '9'.repeat(400), dismissalDate: 1e300 });
+            push({ state: 'RUNNING', staleDate: 8.64e15 - 1, dismissalDate: 8.64e15 });
+            expect(clock.count).to.equal(0);
+        });
+
+        it('keeps the state on a dismissal date that is no date', () => {
+            for (const dismissalDate of ['-1', 'n/a 1', 'step 5']) {
+                push({ state: 'RUNNING', dismissalDate });
+                clock.advance(0);
+                expect(writes.at(-1)?.[1].status, dismissalDate).to.equal('running');
+                expect(clock.count).to.equal(0);
+            }
+        });
+
+        it('keeps the timers of each appliance apart and stop clears all', () => {
+            const other = { deviceId: 'aaaaaaaaaaaa', state: 'RUNNING' };
+            push({ ...other, staleDate: iso(60_000), dismissalDate: iso(120_000) });
+            push({ state: 'RUNNING', staleDate: iso(90_000) });
+            push({ state: 'PAUSED', staleDate: iso(90_000) });
+            expect(clock.count).to.equal(3);
+            clock.advance(60_000);
+            expect(writes.at(-1)).to.deep.equal(['aaaaaaaaaaaa', { status: 'stale', active: false }]);
+            tracker.stop();
+            expect(clock.count).to.equal(0);
+        });
+
+        it('ignores a state applied after stop', () => {
+            tracker.stop();
+            push({ state: 'RUNNING', staleDate: iso(60_000), dismissalDate: iso(120_000) });
+            expect(writes).to.have.length(0);
             expect(clock.count).to.equal(0);
         });
 

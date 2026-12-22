@@ -55,7 +55,6 @@ const STATUS: Record<string, CookStatus> = {
     PAUSED: 'paused',
     DONE: 'done',
     ACKNOWLEDGED: 'acknowledged',
-    STALE: 'stale',
 };
 
 /** Longest delay a Node timer accepts. */
@@ -91,23 +90,29 @@ export function parseTemperature(v: unknown): number | null {
     return m[2]?.toUpperCase() === 'F' ? Math.round((((value - 32) * 5) / 9) * 10) / 10 : value;
 }
 
+/** Largest time a Date can hold, in epoch ms. */
+const MAX_TIME = 8.64e15;
+
 /**
  * Epoch milliseconds from ISO text or epoch seconds/milliseconds (number or digits).
  *
  * @param v untrusted timestamp
  */
 export function parseTimestamp(v: unknown): number | null {
+    let ms = Number.NaN;
     if (typeof v === 'number') {
-        return Number.isFinite(v) && v > 0 ? (v > 1e12 ? v : v * 1000) : null;
+        ms = v > 1e12 ? v : v * 1000;
+    } else if (typeof v === 'string') {
+        const text = v.trim();
+        if (/^\d+$/.test(text)) {
+            return parseTimestamp(Number(text));
+        }
+        // Date.parse alone also reads text such as "step 5" as a date.
+        if (/^\d{4}-\d{2}-\d{2}T/.test(text)) {
+            ms = Date.parse(text);
+        }
     }
-    if (typeof v !== 'string' || !v.trim()) {
-        return null;
-    }
-    if (/^\d+$/.test(v.trim())) {
-        return parseTimestamp(Number(v.trim()));
-    }
-    const ms = Date.parse(v);
-    return Number.isFinite(ms) ? ms : null;
+    return ms > 0 && ms <= MAX_TIME ? ms : null;
 }
 
 /**
@@ -159,6 +164,7 @@ export function decodeCookState(p: Record<string, unknown>): CookState | undefin
 /** Applies cook states and runs the stale and dismissal timers per appliance. */
 export class LiveTracker {
     private readonly pending = new Map<string, unknown[]>();
+    private stopped = false;
 
     /**
      * @param timers managed timers
@@ -172,11 +178,14 @@ export class LiveTracker {
     ) {}
 
     /**
-     * Writes the state and re-arms both timers of its appliance.
+     * Writes the state and re-arms both timers of its appliance; does nothing after `stop`.
      *
      * @param state decoded cook state
      */
     public apply(state: CookState): void {
+        if (this.stopped) {
+            return;
+        }
         this.cancel(state.id);
         this.write(state.id, state.values);
         const handles: unknown[] = [];
@@ -193,14 +202,15 @@ export class LiveTracker {
         };
         // A stale timer due at or after the dismissal would turn an idle appliance stale again.
         if (state.dismissAt === null || (state.staleAt !== null && state.staleAt < state.dismissAt)) {
-            arm(state.staleAt, { status: 'stale' });
+            arm(state.staleAt, { status: 'stale', active: false });
         }
         arm(state.dismissAt, CLEARED);
         this.pending.set(state.id, handles);
     }
 
-    /** Cancels all timers. */
+    /** Cancels all timers for good. */
     public stop(): void {
+        this.stopped = true;
         for (const id of [...this.pending.keys()]) {
             this.cancel(id);
         }
