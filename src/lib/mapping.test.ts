@@ -69,9 +69,9 @@ describe('mapping', () => {
         expect(() => parseShopping([])).to.throw(CookidooError);
         const s = parseShopping({
             recipes: [null, { title: 'no id' }, { id: 'r1', recipeIngredientGroups: [{ id: 'x' }, 'bad'] }],
-            additionalItems: [{ id: 'a' }, { name: 'b' }],
+            additionalItems: [{ id: 'a' }, { name: 'b' }, { id: 'c', name: 'ok' }],
         });
-        expect(s.items).to.deep.equal([]);
+        expect(s.items.map(i => i.id)).to.deep.equal(['c']);
         expect(s.recipes).to.deep.equal([{ id: 'r1', ulid: null, title: 'r1', custom: false }]);
     });
 
@@ -79,6 +79,9 @@ describe('mapping', () => {
         expect(cap(Array.from({ length: 600 }, (_, i) => i))).to.have.length(MAX_ENTRIES);
         expect(cutText('x'.repeat(2500))).to.have.length(MAX_TEXT_STATE);
         expect(cutText('short')).to.equal('short');
+        const exact = 'x'.repeat(MAX_TEXT_STATE);
+        expect(cutText(exact)).to.equal(exact);
+        expect(cutText(`${exact}y`)).to.equal(`${'x'.repeat(MAX_TEXT_STATE - 1)}…`);
         const many = {
             recipes: [],
             additionalItems: Array.from({ length: 600 }, (_, i) => ({
@@ -209,11 +212,116 @@ describe('mapping', () => {
                 'customlists',
                 onDrop,
             ).collections[0].chapters[0].recipes;
+            const chapters = parseCollections(
+                { customlists: [{ id: 'c', chapters: many.map(() => ({})) }] },
+                'customlists',
+                onDrop,
+            ).collections[0].chapters;
+            expect(chapters).to.have.length(Math.min(size, MAX_ENTRIES));
+            const day = parseWeek(
+                {
+                    myDays: [
+                        {
+                            dayKey: '2026-12-22',
+                            recipes: many.slice(1),
+                            customerRecipeIds: [many[0].id],
+                        },
+                    ],
+                },
+                new Map(),
+                onDrop,
+            )[0];
+            expect(day.recipes).to.have.length(Math.min(size, MAX_ENTRIES));
             expect(cap(many, onDrop)).to.have.length(Math.min(size, MAX_ENTRIES));
             expect(chapterRecipes).to.have.length(Math.min(size, MAX_ENTRIES));
             return dropped.splice(0);
         };
         expect(run(MAX_ENTRIES)).to.deep.equal([]);
-        expect(run(MAX_ENTRIES + 1)).to.deep.equal([1, 1, 1, 1, 1, 1]);
+        expect(run(MAX_ENTRIES + 1)).to.deep.equal([1, 1, 1, 1, 1, 1, 1, 1]);
+    });
+
+    it('drops broken own recipes and ignores a link without a recipe ID', () => {
+        const content = { isBasedOn: 'https://cookidoo.de/recipes/recipe/de-DE/' };
+        const items = [null, { recipeId: 'a' }, { recipeContent: {} }, { recipeId: 'b', recipeContent: content }];
+        expect(parseOwnRecipes({ items })).to.deep.equal([
+            { id: 'b', title: 'b', totalTime: null, servings: null, basedOn: null },
+        ]);
+    });
+
+    it('drops broken collections, chapters and recipes and bounds odd page counts', () => {
+        const chapters = [null, 'x', { recipes: [null, 'x', {}, { id: 'r1' }] }, { recipes: 'x' }];
+        const customlists = [null, { title: 'no id' }, { id: 'c', chapters }, { id: 'd', chapters: 'x' }];
+        expect(parseCollections({ customlists }, 'customlists').collections).to.deep.equal([
+            {
+                id: 'c',
+                title: 'c',
+                chapters: [
+                    { title: '', recipes: [{ id: 'r1', title: 'r1' }] },
+                    { title: '', recipes: [] },
+                ],
+            },
+            { id: 'd', title: 'd', chapters: [] },
+        ]);
+        const pages = (totalPages: unknown): number =>
+            parseCollections({ customlists: [], page: { totalPages } }, 'customlists').totalPages;
+        expect([0, -3, 2.7, 'many', null].map(pages)).to.deep.equal([1, 1, 2, 1, 1]);
+    });
+
+    it('prefers the active subscription and ignores an invalid expiry', () => {
+        expect(() => parseSubscriptions({})).to.throw(CookidooError);
+        const inactive = { active: false, subscriptionLevel: 'FREE' };
+        const active = { active: true, expires: 'soon' };
+        expect(parseSubscriptions([inactive, active])).to.deep.equal({ active: true, level: null, expires: null });
+        expect(parseSubscriptions([inactive]).level).to.equal('FREE');
+    });
+
+    it('drops broken days and planned recipes', () => {
+        const myDays = [
+            null,
+            { dayKey: '2026-12-22', recipes: [null, 'x', {}, { id: 'r1' }], customerRecipeIds: [null, 7, ' ', 'own'] },
+        ];
+        expect(parseWeek({ myDays }, new Map())[0].recipes.map(r => r.id)).to.deep.equal(['r1', 'own']);
+    });
+
+    it('finds no ID in an answer without a usable one', () => {
+        expect(createdId({})).to.equal(undefined);
+        expect(createdId({ data: [] })).to.equal(undefined);
+        expect(createdId({ recipeId: 7, content: { id: 5 }, data: [{ id: 3 }] })).to.equal(undefined);
+    });
+
+    const item = { id: 'i', name: 'n' };
+    const lists: [string, (entries: unknown[]) => unknown[], unknown, unknown][] = [
+        [
+            'shopping recipes',
+            e => parseShopping({ recipes: e, additionalItems: [] }).recipes,
+            { id: 'r' },
+            { title: 'x' },
+        ],
+        [
+            'own shopping recipes',
+            e => parseShopping({ recipes: [], customerRecipes: e, additionalItems: [] }).recipes,
+            { id: 'r' },
+            null,
+        ],
+        ['additional items', e => parseShopping({ recipes: [], additionalItems: e }).items, item, { id: 'a' }],
+        ['own recipes', e => parseOwnRecipes({ items: e }), { recipeId: 'r', recipeContent: {} }, { recipeId: 'r' }],
+        ['collections', e => parseCollections({ customlists: e }, 'customlists').collections, { id: 'c' }, {}],
+        ['week days', e => parseWeek({ myDays: e }, new Map()), { dayKey: '2026-12-22' }, { dayKey: 'today' }],
+    ];
+    for (const [name, parse, good, bad] of lists) {
+        it(`keeps old states for ${name} without one usable entry`, () => {
+            expect(() => parse([bad, null]))
+                .to.throw(CookidooError)
+                .with.property('kind', 'parse');
+            expect(parse([bad, good])).to.have.length(1);
+            expect(parse([])).to.deep.equal([]);
+        });
+    }
+
+    it('keeps old states for subscriptions without one usable entry', () => {
+        expect(() => parseSubscriptions([null, {}, { active: 'yes' }]))
+            .to.throw(CookidooError)
+            .with.property('kind', 'parse');
+        expect(parseSubscriptions([{}, { active: true }]).active).to.equal(true);
     });
 });

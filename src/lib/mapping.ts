@@ -45,6 +45,19 @@ function object(value: unknown, what: string): Record<string, unknown> {
     return value;
 }
 
+/**
+ * A list with entries but none usable is a malformed answer, not an empty one: the old states stay.
+ *
+ * @param entries the list as answered
+ * @param usable how many entries could be read
+ * @param what list name for the error
+ */
+function requireUsable(entries: unknown[], usable: number, what: string): void {
+    if (entries.length && !usable) {
+        throw new CookidooError('parse', `${what} has no usable entry`);
+    }
+}
+
 // ---- shopping list
 
 /** One line of the shopping list. */
@@ -103,6 +116,7 @@ export function parseShopping(raw: unknown): Shopping {
         [root.customerRecipes === undefined ? [] : list(root.customerRecipes, 'shopping list own recipes'), true],
     ];
     for (const [entries, custom] of groups) {
+        const before = recipes.length;
         for (const entry of entries) {
             if (!isRecord(entry)) {
                 continue;
@@ -131,8 +145,11 @@ export function parseShopping(raw: unknown): Shopping {
                 }
             }
         }
+        requireUsable(entries, recipes.length - before, 'shopping list recipes');
     }
-    for (const entry of list(root.additionalItems, 'additional items')) {
+    const additional = list(root.additionalItems, 'additional items');
+    const ingredients = items.length;
+    for (const entry of additional) {
         if (!isRecord(entry)) {
             continue;
         }
@@ -150,6 +167,7 @@ export function parseShopping(raw: unknown): Shopping {
             });
         }
     }
+    requireUsable(additional, items.length - ingredients, 'additional items');
     return { items, recipes };
 }
 
@@ -203,7 +221,8 @@ export interface OwnRecipe {
 export function parseOwnRecipes(raw: unknown): OwnRecipe[] {
     const root = object(raw, 'own recipes');
     const result: OwnRecipe[] = [];
-    for (const entry of list(root.items, 'own recipes')) {
+    const entries = list(root.items, 'own recipes');
+    for (const entry of entries) {
         if (!isRecord(entry) || !isRecord(entry.recipeContent)) {
             continue;
         }
@@ -221,6 +240,7 @@ export function parseOwnRecipes(raw: unknown): OwnRecipe[] {
             basedOn: based ? (/\/(r\d{1,10})(?:[/?#]|$)/.exec(based)?.[1] ?? null) : null,
         });
     }
+    requireUsable(entries, result.length, 'own recipes');
     return result;
 }
 
@@ -263,11 +283,13 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
  *
  * @param raw answer of `planning:api-my-week-from-date`
  * @param own own recipes by ID
+ * @param onDrop called for each day whose recipes are cut to MAX_ENTRIES
  */
-export function parseWeek(raw: unknown, own: ReadonlyMap<string, OwnRecipe>): DayPlan[] {
+export function parseWeek(raw: unknown, own: ReadonlyMap<string, OwnRecipe>, onDrop?: OnDrop): DayPlan[] {
     const root = object(raw, 'week plan');
     const days: DayPlan[] = [];
-    for (const day of list(root.myDays, 'week plan days')) {
+    const entries = list(root.myDays, 'week plan days');
+    for (const day of entries) {
         if (!isRecord(day)) {
             continue;
         }
@@ -300,8 +322,9 @@ export function parseWeek(raw: unknown, own: ReadonlyMap<string, OwnRecipe>): Da
                 });
             }
         }
-        days.push({ date, recipes });
+        days.push({ date, recipes: cap(recipes, onDrop) });
     }
+    requireUsable(entries, days.length, 'week plan days');
     return days;
 }
 
@@ -361,7 +384,7 @@ export interface Collection {
  *
  * @param raw answer of `organize:api-custom-list` / `organize:api-managed-list`
  * @param key `customlists` or `managedlists`
- * @param onDrop called for each chapter whose recipes are cut to MAX_ENTRIES
+ * @param onDrop called for each collection's chapter list and each chapter's recipes cut to MAX_ENTRIES
  */
 export function parseCollections(
     raw: unknown,
@@ -370,7 +393,8 @@ export function parseCollections(
 ): { collections: Collection[]; totalPages: number } {
     const root = object(raw, 'collections');
     const collections: Collection[] = [];
-    for (const entry of list(root[key], key)) {
+    const entries = list(root[key], key);
+    for (const entry of entries) {
         if (!isRecord(entry)) {
             continue;
         }
@@ -378,18 +402,21 @@ export function parseCollections(
         if (!id) {
             continue;
         }
-        const chapters = (Array.isArray(entry.chapters) ? entry.chapters : []).filter(isRecord).map(chapter => ({
-            title: str(chapter.title) ?? '',
-            recipes: cap(
-                (Array.isArray(chapter.recipes) ? chapter.recipes : []).filter(isRecord).flatMap(r => {
-                    const recipeId = str(r.id);
-                    return recipeId ? [{ id: recipeId, title: str(r.title) ?? recipeId }] : [];
-                }),
-                onDrop,
-            ),
-        }));
+        const chapters = cap((Array.isArray(entry.chapters) ? entry.chapters : []).filter(isRecord), onDrop).map(
+            chapter => ({
+                title: str(chapter.title) ?? '',
+                recipes: cap(
+                    (Array.isArray(chapter.recipes) ? chapter.recipes : []).filter(isRecord).flatMap(r => {
+                        const recipeId = str(r.id);
+                        return recipeId ? [{ id: recipeId, title: str(r.title) ?? recipeId }] : [];
+                    }),
+                    onDrop,
+                ),
+            }),
+        );
         collections.push({ id, title: str(entry.title) ?? id, chapters });
     }
+    requireUsable(entries, collections.length, key);
     const pages = isRecord(root.page) ? num(root.page.totalPages) : null;
     return { collections, totalPages: Math.min(MAX_PAGES, Math.max(1, Math.floor(pages ?? 1))) };
 }
@@ -412,7 +439,9 @@ export interface Subscription {
  * @param raw answer of `ownership:subscriptions`
  */
 export function parseSubscriptions(raw: unknown): Subscription {
-    const subs = list(raw, 'subscriptions').filter(isRecord);
+    const entries = list(raw, 'subscriptions');
+    const subs = entries.filter(isRecord).filter(s => typeof s.active === 'boolean');
+    requireUsable(entries, subs.length, 'subscriptions');
     const sub = subs.find(s => s.active === true) ?? subs[0];
     if (!sub) {
         return { active: false, level: null, expires: null };
