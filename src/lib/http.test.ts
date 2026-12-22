@@ -136,4 +136,35 @@ describe('http', () => {
             .and.not.contain('SECRET');
         expect(f.requests).to.have.length(1);
     });
+
+    const failures: [string, Error, string][] = [
+        ['a header value', new TypeError('Headers.append: "Bearer SECRET" is an invalid header value.'), 'TypeError'],
+        [
+            'a cause code',
+            new TypeError('fetch failed SECRET', {
+                cause: Object.assign(new Error('getaddrinfo SECRET'), { code: 'ENOTFOUND' }),
+            }),
+            'ENOTFOUND',
+        ],
+        ['a timeout', new DOMException('SECRET', 'TimeoutError'), 'TimeoutError'],
+        ['an odd code', Object.assign(new Error('SECRET'), { code: 'https://u:SECRET@x' }), 'Error'],
+    ];
+
+    for (const [name, failure, shown] of failures) {
+        it(`reports a fetch or body failure with ${name} by a safe reason only`, async () => {
+            const body = new ReadableStream({
+                pull(controller) {
+                    controller.error(failure);
+                },
+            });
+            for (const fetch of [
+                () => Promise.reject(failure),
+                () => Promise.resolve({ status: 200, headers: new Headers(), body } as Response),
+            ]) {
+                const error = await new Http(fetch).request('https://a.example/path').catch((e: unknown) => e);
+                expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'request');
+                expect((error as Error).message).to.equal(`GET a.example/path failed: ${shown}`);
+            }
+        });
+    }
 });

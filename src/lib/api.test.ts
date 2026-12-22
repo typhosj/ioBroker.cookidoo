@@ -46,6 +46,21 @@ function hal(skip?: Rel): Route {
     };
 }
 
+/**
+ * An rmi-config answer with all three links.
+ *
+ * @param links hrefs replacing the valid ones
+ */
+function rmiConfig(links: Record<string, string> = {}): FakeReply {
+    const hrefs = {
+        'rmi:devices': `${IOT}/devices`,
+        'rmi:register-token': `${IOT}/device-token`,
+        'rmi:unregister': `${IOT}/device-token`,
+        ...links,
+    };
+    return { body: { _links: Object.fromEntries(Object.entries(hrefs).map(([rel, href]) => [rel, { href }])) } };
+}
+
 function setup(
     extra: (req: Recorded) => FakeReply | undefined = () => undefined,
     skip?: Rel,
@@ -224,6 +239,8 @@ describe('api', () => {
         'https://cookidoo.de@evil.example/SECRET',
         '/relative/SECRET',
         'https://[SECRET',
+        'https://user:PW@iot-api.production-eu.cookidoo.vorwerk-digital.com/x?q=SECRET',
+        'https://SECRET@iot-api.production-eu.cookidoo.vorwerk-digital.com/x',
     ];
 
     for (const bad of badLinks) {
@@ -241,7 +258,7 @@ describe('api', () => {
 
         it(`sends no token to a device link like ${bad}`, async () => {
             const { api, requests } = setup(req =>
-                req.url === `${IOT}/` ? { body: { _links: { 'rmi:register-token': { href: bad } } } } : undefined,
+                req.url === `${IOT}/` ? rmiConfig({ 'rmi:register-token': bad }) : undefined,
             );
             const error = (await api.registerToken('FCM-1', 'APP-1').catch((e: unknown) => e)) as CookidooError;
             expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'parse');
@@ -249,4 +266,178 @@ describe('api', () => {
             expect(requests).to.have.length(2);
         });
     }
+
+    const broken: [string, FakeReply][] = [
+        ['empty', { body: {} }],
+        ['without a body', { status: 204 }],
+        ['without rmi:unregister', { body: { _links: { 'rmi:devices': `${IOT}/devices` } } }],
+        ['with a bad link', rmiConfig({ 'rmi:unregister': 'https://evil.example/x' })],
+    ];
+
+    for (const [name, reply] of broken) {
+        it(`does not cache an rmi-config answer that is ${name}`, async () => {
+            let first = true;
+            const { api } = setup(req => {
+                if (req.url === `${IOT}/`) {
+                    const answer = first ? reply : rmiConfig();
+                    first = false;
+                    return answer;
+                }
+                return req.url === `${IOT}/devices` ? { body: [] } : undefined;
+            });
+            expect(await api.monitoredDevices().catch((e: unknown) => (e as CookidooError).kind)).to.equal('parse');
+            expect(await api.monitoredDevices()).to.deep.equal([]);
+        });
+    }
+
+    it('names rel and host of an unexpected target, without userinfo', async () => {
+        const { api } = setup(req =>
+            req.url === `${IOT}/` ? rmiConfig({ 'rmi:unregister': 'https://u:PW@evil.example/SECRET' }) : undefined,
+        );
+        const error = (await api.unregisterToken('FCM-1').catch((e: unknown) => e)) as CookidooError;
+        expect(error.message).to.contain('rmi:unregister').and.contain('evil.example');
+        expect(error.message).to.not.contain('PW').and.not.contain('SECRET');
+    });
+
+    it('strips the query template of all remote-monitoring links', async () => {
+        const { api, requests } = setup(req =>
+            req.url === `${IOT}/`
+                ? rmiConfig({
+                      'rmi:devices': `${IOT}/devices{?page}`,
+                      'rmi:register-token': `${IOT}/register{?a}`,
+                      'rmi:unregister': `${IOT}/unregister{?b}`,
+                  })
+                : req.url.startsWith(`${IOT}/`)
+                  ? { body: {} }
+                  : undefined,
+        );
+        await api.monitoredDevices();
+        await api.registerToken('FCM-1', 'APP-1');
+        await api.unregisterToken('FCM-1');
+        expect(requests.slice(-3).map(r => r.url)).to.deep.equal([
+            `${IOT}/devices`,
+            `${IOT}/register`,
+            `${IOT}/unregister`,
+        ]);
+    });
+
+    const custom = '01K2CTJ9Y1BABRG5MXK44CFZS4';
+    const json = 'application/json';
+    const ownAccept = 'application/vnd.vorwerk.customer-recipe.full+json';
+    const listAccept = 'application/vnd.vorwerk.organize.custom-list.mobile+json';
+    const managedAccept = 'application/vnd.vorwerk.organize.managed-list.mobile+json';
+    const endpoints: [string, (api: Api) => Promise<unknown>, string, string][] = [
+        ['week', api => api.week('2026-12-24'), 'GET /planning/de-DE/api/my-week/2026-12-24 ', json],
+        ['devices', api => api.devices(), 'GET /customer-devices/api/my-devices/versions ', json],
+        ['ownRecipes', api => api.ownRecipes(), 'GET /created-recipes/de-DE ', ownAccept],
+        [
+            'custom collections',
+            api => api.collections('custom', 0),
+            'GET /organize/de-DE/api/custom-list?page=0 ',
+            listAccept,
+        ],
+        [
+            'managed collections',
+            api => api.collections('managed', 2),
+            'GET /organize/de-DE/api/managed-list?page=2 ',
+            managedAccept,
+        ],
+        ['recipeDetails', api => api.recipeDetails('r1'), 'GET /recipes/recipe/de-DE/r1 ', json],
+        [
+            'removeItems',
+            api => api.removeItems(['I1', 'I2']),
+            'POST /shopping/de-DE/additional-items/remove {"additionalItemIDs":["I1","I2"]}',
+            json,
+        ],
+        [
+            'removeRecipeIngredients',
+            api => api.removeRecipeIngredients('L1'),
+            'POST /shopping/de-DE/recipes/remove {"recipeIDs":["L1"]}',
+            json,
+        ],
+        ['removeOwnRecipe', api => api.removeOwnRecipe(custom), `DELETE /created-recipes/de-DE/${custom} `, json],
+        [
+            'createCollection',
+            api => api.createCollection('Fest'),
+            'POST /organize/de-DE/api/custom-list {"title":"Fest"}',
+            listAccept,
+        ],
+        [
+            'addToCollection',
+            api => api.addToCollection(custom, 'r1'),
+            `PUT /organize/de-DE/api/custom-list/${custom} {"recipeIds":["r1"]}`,
+            json,
+        ],
+        [
+            'removeFromCollection',
+            api => api.removeFromCollection(custom, 'r1'),
+            `DELETE /organize/de-DE/api/custom-list/${custom}/recipes/r1 `,
+            json,
+        ],
+        [
+            'addManaged',
+            api => api.addManaged('col1'),
+            'POST /organize/de-DE/api/managed-list {"collectionId":"col1"}',
+            managedAccept,
+        ],
+        [
+            'removeManaged',
+            api => api.removeManaged('col1'),
+            'DELETE /organize/de-DE/api/managed-list/col1 ',
+            managedAccept,
+        ],
+        [
+            'plan of an own recipe',
+            api => api.plan('2026-12-24', { id: custom, custom: true }),
+            `PUT /planning/de-DE/api/my-day {"recipeIds":["${custom}"],"dayKey":"2026-12-24","recipeSource":"CUSTOMER"}`,
+            json,
+        ],
+        [
+            'addRecipeIngredients of a Vorwerk recipe',
+            api => api.addRecipeIngredients({ id: 'r1', custom: false }),
+            'POST /shopping/de-DE/recipes/add {"recipeIDs":["r1"]}',
+            json,
+        ],
+    ];
+
+    for (const [name, run, sent, accept] of endpoints) {
+        it(`calls the endpoint of ${name}`, async () => {
+            const { api, requests } = setup(req => (req.url.includes('.well-known') ? undefined : { body: {} }));
+            await run(api);
+            const last = requests[requests.length - 1];
+            expect(`${last.method} ${last.url.replace(ORIGIN, '')} ${last.body}`).to.equal(sent);
+            expect(last.headers.accept).to.equal(accept);
+        });
+    }
+
+    it('asks for HAL on the remote-monitoring discovery', async () => {
+        const { api, requests } = setup(req => (req.url === `${IOT}/devices` ? { body: [] } : undefined));
+        await api.monitoredDevices();
+        const hals = requests.filter(r => r.url.endsWith('/mobile-home') || r.url === `${IOT}/`);
+        expect(hals.map(r => r.headers.accept)).to.deep.equal(
+            Array(2).fill('application/vnd.vorwerk.tmde2.rhd.mobile.hal+json, application/hal+json'),
+        );
+    });
+
+    const badDiscovery: [string, FakeReply, string][] = [
+        ['not JSON', { body: '<html>' }, 'not JSON'],
+        ['without links', { body: [] }, 'pantry:home'],
+        ['changed in shape', { body: { _links: { 'pantry:home': { href: '/shopping/{lang}/{id}' } } } }, 'shape'],
+    ];
+
+    for (const [name, reply, text] of badDiscovery) {
+        it(`fails on a discovery document that is ${name}`, async () => {
+            const { api } = setup(req => (req.url.endsWith('/shopping/.well-known/home') ? reply : undefined));
+            const error = (await api.shoppingList().catch((e: unknown) => e)) as CookidooError;
+            expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'parse');
+            expect(error.message).to.contain(text);
+        });
+    }
+
+    it('fails when mobile-home has no rmi-config', async () => {
+        const { api } = setup(req => (req.url.endsWith('/mobile-home') ? { body: { _links: {} } } : undefined));
+        const error = (await api.monitoredDevices().catch((e: unknown) => e)) as CookidooError;
+        expect(error).to.be.instanceOf(CookidooError).with.property('kind', 'parse');
+        expect(error.message).to.contain('tmde2:rmi-config');
+    });
 });

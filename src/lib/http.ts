@@ -1,4 +1,4 @@
-import { CookidooError, errorText } from './util';
+import { CookidooError, isRecord } from './util';
 
 /** The fetch signature Http needs. */
 export type FetchFn = (url: string, init: RequestInit) => Promise<Response>;
@@ -125,6 +125,22 @@ function where(method: string, url: string): string {
     return `${method} ${u.host}${u.pathname}`;
 }
 
+/**
+ * A code or name of a failed fetch, e.g. ENOTFOUND or TimeoutError. Never its message: that can
+ * hold a URL with credentials or an authorization header value.
+ *
+ * @param error anything thrown by fetch or a body read
+ */
+function reason(error: unknown): string {
+    const cause = error instanceof Error ? error.cause : undefined;
+    for (const e of [cause, error]) {
+        if (isRecord(e) && typeof e.code === 'string' && /^[A-Z][A-Z0-9_]{1,50}$/.test(e.code)) {
+            return e.code;
+        }
+    }
+    return error instanceof Error && /^[A-Za-z]{1,40}$/.test(error.name) ? error.name : 'unknown error';
+}
+
 /** fetch with timeout, size cap, cookie jar and hand-followed redirects. */
 export class Http {
     public readonly jar = new CookieJar();
@@ -192,7 +208,7 @@ export class Http {
             if (error instanceof CookidooError) {
                 throw error;
             }
-            throw new CookidooError('request', `${where(method, url)} failed: ${errorText(error)}`);
+            throw new CookidooError('request', `${where(method, url)} failed: ${reason(error)}`);
         }
     }
 
@@ -213,7 +229,7 @@ export class Http {
                 signal: AbortSignal.timeout(TIMEOUT_MS),
             });
         } catch (error) {
-            throw new CookidooError('request', `${where(method, url)} failed: ${errorText(error)}`);
+            throw new CookidooError('request', `${where(method, url)} failed: ${reason(error)}`);
         }
         this.jar.store(url, response.headers.getSetCookie());
         return response;

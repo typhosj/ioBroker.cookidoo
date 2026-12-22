@@ -45,6 +45,8 @@ const HAL_ACCEPT = 'application/vnd.vorwerk.tmde2.rhd.mobile.hal+json, applicati
 const RMI_API_VERSION = '2026-06-01';
 /** Besides the market's own origin, only Vorwerk's Cookidoo hosts get the bearer token. */
 const TOKEN_HOSTS = '.cookidoo.vorwerk-digital.com';
+const RMI_RELS = ['rmi:devices', 'rmi:register-token', 'rmi:unregister'] as const;
+type RmiRel = (typeof RMI_RELS)[number];
 
 /** A recipe to add or remove. */
 export interface RecipeRef {
@@ -115,7 +117,7 @@ interface CallOptions {
 /** Cookidoo endpoints. Every method returns the parsed JSON answer (or undefined for an empty one). */
 export class Api {
     private paths: Promise<Map<Rel, string>> | undefined;
-    private rmi: Promise<Record<string, string>> | undefined;
+    private rmi: Promise<Record<RmiRel, string>> | undefined;
 
     /**
      * @param http HTTP layer
@@ -373,7 +375,7 @@ export class Api {
 
     /** Appliances with remote monitoring. */
     public async monitoredDevices(): Promise<unknown> {
-        return this.call('GET', (await this.rmiLink('rmi:devices')).split('{')[0]);
+        return this.call('GET', await this.rmiLink('rmi:devices'));
     }
 
     /**
@@ -483,24 +485,21 @@ export class Api {
     }
 
     /**
-     * A remote-monitoring link, resolved once; a failure is not cached.
+     * A remote-monitoring link without its query template. The links are resolved once; an unusable
+     * rmi-config is not cached.
      *
      * @param rel name of the link
      */
-    private async rmiLink(rel: string): Promise<string> {
+    private async rmiLink(rel: RmiRel): Promise<string> {
         this.rmi ??= this.resolveRmi().catch((error: unknown) => {
             this.rmi = undefined;
             throw error;
         });
-        const href = (await this.rmi)[rel];
-        if (!href) {
-            throw new CookidooError('parse', `Cookidoo no longer publishes ${rel}`);
-        }
-        return href;
+        return (await this.rmi)[rel].split('{')[0];
     }
 
-    /** Follows mobile-home to the remote-monitoring links. */
-    private async resolveRmi(): Promise<Record<string, string>> {
+    /** Follows mobile-home to the remote-monitoring links; all of them must be present and usable. */
+    private async resolveRmi(): Promise<Record<RmiRel, string>> {
         const home = halLinks(
             await this.call('GET', `${this.locale.origin}/.well-known/mobile-home`, { accept: HAL_ACCEPT }),
         );
@@ -508,21 +507,33 @@ export class Api {
         if (!config) {
             throw new CookidooError('parse', 'Cookidoo no longer publishes tmde2:rmi-config');
         }
-        return halLinks(await this.call('GET', config, { accept: HAL_ACCEPT }));
+        this.checkTarget(config, 'tmde2:rmi-config');
+        const links = halLinks(await this.call('GET', config, { accept: HAL_ACCEPT }));
+        for (const rel of RMI_RELS) {
+            if (!links[rel]) {
+                throw new CookidooError('parse', `Cookidoo no longer publishes ${rel}`);
+            }
+            this.checkTarget(links[rel].split('{')[0], rel);
+        }
+        return links;
     }
 
     /**
      * Links from HAL answers are untrusted: the token only leaves for https Cookidoo hosts.
      *
      * @param url the URL about to get the bearer token
+     * @param rel name of the link, for the error text
      */
-    private checkTarget(url: string): URL {
+    private checkTarget(url: string, rel = 'a request'): URL {
         const target = URL.canParse(url) ? new URL(url) : undefined;
         if (
             target?.protocol !== 'https:' ||
+            target.username ||
+            target.password ||
             (target.origin !== this.locale.origin && !target.hostname.endsWith(TOKEN_HOSTS))
         ) {
-            throw new CookidooError('parse', 'Cookidoo published a link to an unexpected target');
+            const host = target?.host ? ` on ${target.host}` : '';
+            throw new CookidooError('parse', `Cookidoo published an unexpected target for ${rel}${host}`);
         }
         return target;
     }
