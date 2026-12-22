@@ -48,12 +48,7 @@ export const INFO_STATES: readonly StateDef[] = [
     ro('info.devices', 'Paired appliance models', 'string', 'text'),
 ];
 
-export const PUSH_STATE: StateDef = ro(
-    'info.pushConnected',
-    'Receiving live cooking state',
-    'boolean',
-    'indicator.reachable',
-);
+export const PUSH_STATE: StateDef = ro('info.pushConnected', 'Receiving live cooking state', 'boolean', 'indicator');
 
 export const SESSION_STATES: readonly StateDef[] = [
     ro('session.refreshToken', 'Login (encrypted)', 'string', 'text'),
