@@ -2,7 +2,7 @@ import type { Api, RecipeRef } from './api';
 import { LOCALES } from './locales';
 import { createdId, parseShopping, servingsOf, type ShoppingItem } from './mapping';
 import type { Area } from './objects';
-import { isRecord } from './util';
+import { isRecord, MAX_TEXT } from './util';
 
 export const COMMANDS = [
     'shoppingList.addItem',
@@ -259,7 +259,10 @@ export function findItem(items: ShoppingItem[], value: string, target: 'check' |
     const name = value.toLocaleLowerCase();
     let hits = allowed.filter(i => i.name.toLocaleLowerCase() === name);
     if (hits.length > 1 && target !== 'remove') {
-        hits = hits.filter(i => i.checked !== (target === 'check'));
+        const open = hits.filter(i => i.checked !== (target === 'check'));
+        if (open.length === 1) {
+            hits = open;
+        }
     }
     if (hits.length === 0) {
         throw new CommandError('not found');
@@ -323,7 +326,8 @@ export function parseCommand(
         case 'shoppingList.checkItem':
         case 'shoppingList.uncheckItem':
         case 'shoppingList.removeItem': {
-            const t = text(message.item, 200);
+            // Names are looked up as mapping.ts keeps them.
+            const t = text(message.item, MAX_TEXT);
             return t ? { command: { name, item: t } } : fail('item');
         }
         case 'shoppingList.addRecipe': {

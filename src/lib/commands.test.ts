@@ -91,6 +91,12 @@ describe('commands', () => {
         expect(() => findItem(items, 'Brot', 'check')).to.throw(CommandError, 'not found');
         const twice = [...items, { ...items[4], id: 'X2' }];
         expect(() => findItem(twice, 'Milch', 'check')).to.throw(CommandError, 'ambiguous');
+        const milk = (checked: boolean): typeof items => [
+            { ...items[4], id: 'A', checked },
+            { ...items[4], id: 'B', checked },
+        ];
+        expect(() => findItem(milk(true), 'Milch', 'check')).to.throw(CommandError, 'ambiguous');
+        expect(() => findItem(milk(false), 'Milch', 'uncheck')).to.throw(CommandError, 'ambiguous');
     });
 
     it('turns state values into messages', () => {
@@ -132,6 +138,23 @@ describe('commands', () => {
         expect(parseCommand('collections.remove', { collection: 'col1' }, TODAY)).to.have.property('error');
         expect(parseCommand('shoppingList.checkItem', 'Milch', TODAY)).to.have.property('error');
         expect(parseCommand('shoppingList.checkItem', null, TODAY)).to.have.property('error');
+    });
+
+    it('accepts values at the length limits and not beyond', () => {
+        const accepted = (name: Parameters<typeof parseCommand>[0], message: unknown): boolean =>
+            'command' in parseCommand(name, message, TODAY);
+        expect(accepted('shoppingList.addItem', { name: 'x'.repeat(200) })).to.equal(true);
+        expect(accepted('shoppingList.addItem', { name: 'x'.repeat(201) })).to.equal(false);
+        expect(accepted('collections.create', { title: 'x'.repeat(100) })).to.equal(true);
+        expect(accepted('collections.create', { title: 'x'.repeat(101) })).to.equal(false);
+        for (const name of ['shoppingList.checkItem', 'shoppingList.uncheckItem', 'shoppingList.removeItem'] as const) {
+            expect(accepted(name, { item: 'x'.repeat(500) }), name).to.equal(true);
+            expect(accepted(name, { item: 'x'.repeat(501) }), name).to.equal(false);
+        }
+        expect(parseRecipe('r1234567890')).to.deep.equal({ id: 'r1234567890', custom: false });
+        expect(parseRecipe('r12345678901')).to.equal(undefined);
+        expect(parseCollection('col1234567890')).to.equal('col1234567890');
+        expect(parseCollection('col12345678901')).to.equal(undefined);
     });
 
     it('rejects IDs that could change a URL path', () => {
@@ -192,6 +215,12 @@ describe('commands', () => {
             if (req.url === 'https://cookidoo.de/created-recipes/de-DE' && req.method === 'POST') {
                 return { body: { recipeId: ULID } };
             }
+            if (req.url.endsWith('/additional-items/add')) {
+                return { body: { data: [{ id: 'NEWITEM' }] } };
+            }
+            if (req.url.endsWith('/api/custom-list') && req.method === 'POST') {
+                return { body: { content: { id: 'NEWLIST' } } };
+            }
             return { body: {} };
         });
         const tokens = {
@@ -229,6 +258,80 @@ describe('commands', () => {
         let error: unknown;
         await run('shoppingList.removeRecipe', { recipe: 'r1' }).catch((e: unknown) => (error = e));
         expect(error).to.be.instanceOf(CommandError);
+
+        const milk = '01K2CVNM3EF659MNHP56H78SBZ';
+        const sugar = '01K2CVNM3EF659MNHP56H78SC0';
+        const flour = '01JBS24P4DVD34T4HS2KM292VT';
+        const own = '/organize/de-DE/api/custom-list';
+        const managed = '/organize/de-DE/api/managed-list';
+        const day = '/planning/de-DE/api/my-day';
+        const owned = (list: string, id: string, isOwned: boolean): string =>
+            JSON.stringify({ [list]: [{ id, isOwned, ownedTimestamp: 1766300000 }] });
+        const table: [Parameters<typeof parseCommand>[0], unknown, string, string | undefined][] = [
+            [
+                'shoppingList.addItem',
+                { name: 'Brot' },
+                'POST /shopping/de-DE/additional-items/add {"itemsValue":["Brot"]}',
+                'NEWITEM',
+            ],
+            [
+                'shoppingList.checkItem',
+                { item: flour },
+                `POST /shopping/de-DE/owned-ingredients/ownership/edit ${owned('ingredients', flour, true)}`,
+                flour,
+            ],
+            [
+                'shoppingList.uncheckItem',
+                { item: 'Zucker' },
+                `POST /shopping/de-DE/additional-items/ownership/edit ${owned('additionalItems', sugar, false)}`,
+                sugar,
+            ],
+            [
+                'shoppingList.removeItem',
+                { item: 'Milch' },
+                `POST /shopping/de-DE/additional-items/remove {"additionalItemIDs":["${milk}"]}`,
+                milk,
+            ],
+            ['shoppingList.addRecipe', { recipe: 'r1' }, 'POST /shopping/de-DE/recipes/add {"recipeIDs":["r1"]}', 'r1'],
+            [
+                'shoppingList.addRecipe',
+                { recipe: ULID },
+                `POST /shopping/de-DE/recipes/add {"recipeIDs":[{"id":"${ULID}","source":"CUSTOMER"}]}`,
+                ULID,
+            ],
+            ['shoppingList.clear', {}, 'DELETE /shopping/de-DE ', undefined],
+            ['recipes.remove', { recipe: ULID }, `DELETE /created-recipes/de-DE/${ULID} `, ULID],
+            ['calendar.addRecipe', { recipe: 'r1' }, `PUT ${day} {"recipeIds":["r1"],"dayKey":"${TODAY}"}`, 'r1'],
+            [
+                'calendar.addRecipe',
+                { recipe: ULID, date: '2026-12-24' },
+                `PUT ${day} {"recipeIds":["${ULID}"],"dayKey":"2026-12-24","recipeSource":"CUSTOMER"}`,
+                ULID,
+            ],
+            ['calendar.removeRecipe', { recipe: 'r1' }, `DELETE ${day}/${TODAY}/recipes/r1 `, 'r1'],
+            [
+                'calendar.removeRecipe',
+                { recipe: ULID },
+                `DELETE ${day}/${TODAY}/recipes/${ULID}?recipeSource=CUSTOMER `,
+                ULID,
+            ],
+            ['collections.create', { title: 'Fest' }, `POST ${own} {"title":"Fest"}`, 'NEWLIST'],
+            ['collections.remove', { collection: ULID }, `DELETE ${own}/${ULID} `, ULID],
+            [
+                'collections.addRecipe',
+                { collection: ULID, recipe: 'r1' },
+                `PUT ${own}/${ULID} {"recipeIds":["r1"]}`,
+                ULID,
+            ],
+            ['collections.removeRecipe', { collection: ULID, recipe: 'r1' }, `DELETE ${own}/${ULID}/recipes/r1 `, ULID],
+            ['collections.addManaged', { collection: 'col1' }, `POST ${managed} {"collectionId":"col1"}`, 'col1'],
+            ['collections.removeManaged', { collection: 'col1' }, `DELETE ${managed}/col1 `, 'col1'],
+        ];
+        for (const [name, message, request, id] of table) {
+            const result = await run(name, message);
+            expect(last(), name).to.equal(request);
+            expect(result.id, name).to.equal(id);
+        }
     });
 
     it('keeps the queue running after a job that fails', async () => {
@@ -244,6 +347,28 @@ describe('commands', () => {
         });
         await new Promise(resolve => setImmediate(resolve));
         expect(ran).to.equal(true);
+        expect(queue.size).to.equal(0);
+    });
+
+    it('drops waiting jobs on stop and lets the running one finish', async () => {
+        const queue = new CommandQueue();
+        const order: string[] = [];
+        let release: () => void = () => undefined;
+        const gate = new Promise<void>(resolve => (release = resolve));
+        queue.push(async () => {
+            order.push('a start');
+            await gate;
+            order.push('a end');
+        });
+        queue.push(() => {
+            order.push('b');
+            return Promise.resolve();
+        });
+        await new Promise(resolve => setImmediate(resolve));
+        queue.stop();
+        release();
+        await new Promise(resolve => setImmediate(resolve));
+        expect(order).to.deep.equal(['a start', 'a end']);
         expect(queue.size).to.equal(0);
     });
 
