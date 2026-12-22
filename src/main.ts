@@ -133,6 +133,8 @@ class Cookidoo extends utils.Adapter {
         if (await this.getObjectAsync('info.pushConnected')) {
             await this.setStatus('info.pushConnected', false);
         }
+        // Before the settings are checked: the diagnostics button is answered without valid ones, too.
+        this.lang = languageOf((await this.getForeignObjectAsync('system.config'))?.common.language);
         if (this.stopped) {
             return;
         }
@@ -143,7 +145,6 @@ class Cookidoo extends utils.Adapter {
             return;
         }
         this.settings = settings;
-        this.lang = languageOf((await this.getForeignObjectAsync('system.config'))?.common.language);
         await this.createObjects(settings);
         const stored = await this.readSecret('session.refreshToken');
         if (settings.live) {

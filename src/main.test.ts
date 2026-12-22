@@ -370,6 +370,9 @@ describe('main', () => {
             expect(h.val('info.pushConnected')).to.equal(false);
             h.send('shoppingList.clear');
             expect(h.answers).to.deep.equal([{ ok: false, error: 'not logged in to Cookidoo' }]);
+            h.send('diagnostics');
+            await settle();
+            expect(h.answers[1].error).to.contain('nicht bei Cookidoo angemeldet');
             await h.stop();
             expect(h.unloaded).to.equal(1);
             expect(h.requests).to.have.length(0);

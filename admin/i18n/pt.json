@@ -17,8 +17,8 @@
     "Update interval (minutes)": "Intervalo de atualização (minutos)",
     "Whole number from 1 to 60. The live cooking state arrives on its own.": "Número inteiro de 1 a 60. O estado de preparo ao vivo chega separadamente.",
     "Following weeks in the week plan": "Semanas seguintes do plano semanal",
-    "Whole number from 0 to 4. With 0, only the current week is read.": "Número inteiro de 0 a 4. Com 0, somente a semana atual é lida.",
+    "Whole number from 0 to 4, used only with the week plan. With 0, only the current week is read.": "Número inteiro de 0 a 4, usado somente com o plano semanal. Com 0, somente a semana atual é lida.",
     "Diagnostics": "Diagnóstico",
-    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.": "Para relatórios de erros: salva as últimas mensagens de preparo, os modelos dos aparelhos, o nível da assinatura e a estrutura das listas. Os dados de acesso e os endereços de e-mail são removidos; os nomes de receitas nas mensagens de preparo permanecem. Revise o arquivo antes de publicá-lo.",
+    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; texts in the cooking messages, such as recipe names, remain. Look through the file before you post it.": "Para relatórios de erros: salva as últimas mensagens de preparo, os modelos dos aparelhos, o nível da assinatura e a estrutura das listas. Os dados de acesso e os endereços de e-mail são removidos; os textos das mensagens de preparo, como nomes de receitas, permanecem. Revise o arquivo antes de publicá-lo.",
     "Create diagnostics file": "Criar arquivo de diagnóstico"
 }

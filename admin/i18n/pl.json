@@ -6,7 +6,7 @@
     "Password": "Hasło",
     "Required to log in to Cookidoo; stored encrypted": "Wymagane do logowania w Cookidoo; zapisywane w postaci zaszyfrowanej",
     "Country and language": "Kraj i język",
-    "The Cookidoo site of the account, e.g. DE – de-DE for cookidoo.de": "Strona Cookidoo, na której założono konto, np. DE – de-DE dla cookidoo.de",
+    "The Cookidoo site of the account, e.g. DE – de-DE for cookidoo.de": "Strona Cookidoo tego konta, np. DE – de-DE dla cookidoo.de",
     "Data to read": "Odczytywane dane",
     "Live cooking state": "Bieżący stan gotowania",
     "Comes from Cookidoo's push messages. Needs a Thermomix TM6 or TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.": "Pochodzi z powiadomień push Cookidoo. Wymaga urządzenia Thermomix TM6 lub TM7 połączonego z tym kontem, z włączonym zdalnym monitorowaniem, oraz aktywnej subskrypcji Cookidoo.",
@@ -14,11 +14,11 @@
     "Week plan": "Plan tygodnia",
     "My recipes": "Moje przepisy",
     "Collections": "Kolekcje",
-    "Update interval (minutes)": "Częstotliwość aktualizacji (minuty)",
+    "Update interval (minutes)": "Odstęp między aktualizacjami (minuty)",
     "Whole number from 1 to 60. The live cooking state arrives on its own.": "Liczba całkowita od 1 do 60. Bieżący stan gotowania przychodzi niezależnie.",
     "Following weeks in the week plan": "Kolejne tygodnie w planie",
-    "Whole number from 0 to 4. With 0, only the current week is read.": "Liczba całkowita od 0 do 4. Przy 0 odczytywany jest tylko bieżący tydzień.",
+    "Whole number from 0 to 4, used only with the week plan. With 0, only the current week is read.": "Liczba całkowita od 0 do 4, dotyczy tylko planu tygodnia. Przy 0 odczytywany jest tylko bieżący tydzień.",
     "Diagnostics": "Diagnostyka",
-    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.": "Do zgłoszeń błędów: zapisuje ostatnie komunikaty gotowania, modele urządzeń, poziom subskrypcji i strukturę list. Dane logowania i adresy e-mail są usuwane; nazwy przepisów w komunikatach gotowania pozostają. Przejrzyj plik przed opublikowaniem.",
+    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; texts in the cooking messages, such as recipe names, remain. Look through the file before you post it.": "Do zgłoszeń błędów: zapisuje ostatnie komunikaty gotowania, modele urządzeń, poziom subskrypcji i strukturę list. Dane logowania i adresy e-mail są usuwane; teksty w komunikatach gotowania, na przykład nazwy przepisów, pozostają. Przejrzyj plik przed opublikowaniem.",
     "Create diagnostics file": "Utwórz plik diagnostyczny"
 }

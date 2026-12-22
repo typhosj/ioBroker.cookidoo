@@ -31,6 +31,9 @@ export const POLL_DEFAULT = 10;
 export const WEEKS_MAX = 4;
 export const WEEKS_DEFAULT = 1;
 
+/** The admin page checks the same; jsonConfig.test.ts compares the two. */
+const EMAIL = /^[^@\s]+@[^@\s]+$/;
+
 const AREA_KEYS = ['live', 'shoppingList', 'calendar', 'recipes', 'collections'] as const;
 
 /**
@@ -85,7 +88,7 @@ export function normalizeConfig(native: unknown): { settings?: Settings; problem
     const warnings: string[] = [];
     const email = typeof n.email === 'string' ? n.email.trim() : '';
     const password = typeof n.password === 'string' ? n.password : '';
-    if (!email.includes('@')) {
+    if (!EMAIL.test(email)) {
         problems.push('Enter the email address of your Cookidoo account in the instance settings.');
     }
     if (!password) {

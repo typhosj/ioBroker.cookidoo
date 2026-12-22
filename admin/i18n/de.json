@@ -17,8 +17,8 @@
     "Update interval (minutes)": "Aktualisierungsintervall (Minuten)",
     "Whole number from 1 to 60. The live cooking state arrives on its own.": "Ganze Zahl von 1 bis 60. Der Live-Kochstatus kommt unabhängig davon.",
     "Following weeks in the week plan": "Folgewochen im Wochenplan",
-    "Whole number from 0 to 4. With 0, only the current week is read.": "Ganze Zahl von 0 bis 4. Bei 0 wird nur die aktuelle Woche abgerufen.",
+    "Whole number from 0 to 4, used only with the week plan. With 0, only the current week is read.": "Ganze Zahl von 0 bis 4, gilt nur mit dem Wochenplan. Bei 0 wird nur die aktuelle Woche abgerufen.",
     "Diagnostics": "Diagnose",
-    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.": "Für Fehlerberichte: speichert die letzten Kochmeldungen, die Gerätemodelle, die Abo-Stufe und den Aufbau der Listen. Anmeldedaten und E-Mail-Adressen werden entfernt; Rezeptnamen in den Kochmeldungen bleiben stehen. Die Datei vor dem Posten bitte durchsehen.",
+    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; texts in the cooking messages, such as recipe names, remain. Look through the file before you post it.": "Für Fehlerberichte: speichert die letzten Kochmeldungen, die Gerätemodelle, die Abo-Stufe und den Aufbau der Listen. Anmeldedaten und E-Mail-Adressen werden entfernt; Texte in den Kochmeldungen, etwa Rezeptnamen, bleiben stehen. Die Datei vor dem Posten bitte durchsehen.",
     "Create diagnostics file": "Diagnosedatei erstellen"
 }

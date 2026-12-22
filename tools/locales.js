@@ -1,6 +1,6 @@
 'use strict';
 
-// Generates src/lib/locales.ts and the locale options of admin/jsonConfig.json from
+// Generates src/lib/locales.ts and the locale options and validator of admin/jsonConfig.json from
 // tools/localization.json (copied from miaucl/cookidoo-api, MIT). Run: npm run locales
 
 const fs = require('node:fs');
@@ -42,6 +42,8 @@ if (config.items && config.items.locale) {
         value: `${l.country}/${l.language}`,
         label: `${l.country.toUpperCase()} – ${l.language}`,
     }));
+    const keys = config.items.locale.options.map(o => `'${o.value}'`).join(',');
+    config.items.locale.validator = `[${keys}].includes(data.locale)`;
     fs.writeFileSync(configFile, `${JSON.stringify(config, null, 4)}\n`);
 }
 console.log(`${locales.length} locales written`);

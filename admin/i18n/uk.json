@@ -17,8 +17,8 @@
     "Update interval (minutes)": "Інтервал оновлення (хвилини)",
     "Whole number from 1 to 60. The live cooking state arrives on its own.": "Ціле число від 1 до 60. Поточний стан приготування надходить незалежно.",
     "Following weeks in the week plan": "Наступні тижні у плані",
-    "Whole number from 0 to 4. With 0, only the current week is read.": "Ціле число від 0 до 4. При 0 зчитується лише поточний тиждень.",
+    "Whole number from 0 to 4, used only with the week plan. With 0, only the current week is read.": "Ціле число від 0 до 4, діє лише з планом на тиждень. При 0 зчитується лише поточний тиждень.",
     "Diagnostics": "Діагностика",
-    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.": "Для звітів про помилки: зберігає останні повідомлення про приготування, моделі приладів, рівень підписки та структуру списків. Дані для входу й адреси електронної пошти видаляються; назви рецептів у повідомленнях про приготування залишаються. Перегляньте файл перед публікацією.",
+    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; texts in the cooking messages, such as recipe names, remain. Look through the file before you post it.": "Для звітів про помилки: зберігає останні повідомлення про приготування, моделі приладів, рівень підписки та структуру списків. Дані для входу й адреси електронної пошти видаляються; тексти в повідомленнях про приготування, наприклад назви рецептів, залишаються. Перегляньте файл перед публікацією.",
     "Create diagnostics file": "Створити файл діагностики"
 }

@@ -51,6 +51,17 @@ describe('config', () => {
         expect(normalizeConfig({ ...VALID, email: 'no-at-sign' }).problems).to.have.length(1);
     });
 
+    it('takes an email address only with text on both sides of one @, trimmed', () => {
+        for (const email of ['@', 'a@', '@b', 'a b@c', 'a@b@c', ' @ ']) {
+            const r = normalizeConfig({ ...VALID, email });
+            expect(r.settings, email).to.equal(undefined);
+            expect(r.problems, email).to.have.length(1);
+        }
+        expect(normalizeConfig({ ...VALID, email: '  cook@example.org ' }).settings?.email).to.equal(
+            'cook@example.org',
+        );
+    });
+
     it('clamps or defaults the poll interval', () => {
         const at = (v: unknown): number | undefined =>
             normalizeConfig({ ...VALID, pollMinutes: v }).settings?.pollMinutes;

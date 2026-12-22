@@ -45,6 +45,8 @@ describe('jsonConfig', () => {
         expect(values).to.deep.equal(LOCALES.map(localeKey));
         expect(values).to.include(ioPackage.native.locale);
         expect(items.locale.freeSolo).to.equal(false);
+        const valid = compile(items.locale.validator);
+        expect(values.filter(locale => valid({ locale }) !== true)).to.deep.equal([]);
     });
 
     it('bounds the numbers like the runtime', () => {
@@ -55,9 +57,12 @@ describe('jsonConfig', () => {
     });
 
     const cases: Record<string, { good: unknown[]; bad: unknown[] }> = {
-        email: { good: ['a@b.de', ' a@b.de '], bad: ['ab.de', '', ' ', null, undefined, 5] },
+        email: {
+            good: ['a@b.de', ' a@b.de '],
+            bad: ['ab.de', '@', 'a@', '@b', 'a b@c', 'a@b@c', '', ' ', null, undefined, 5],
+        },
         password: { good: ['x', ' x '], bad: ['', null, undefined, 5] },
-        locale: { good: ['de/de-DE'], bad: ['', null, undefined, 5] },
+        locale: { good: ['de/de-DE'], bad: ['xx/yy', 'de', 'de/de-DE ', '', null, undefined, 5] },
         pollMinutes: { good: [POLL_MIN, 10, POLL_MAX], bad: [POLL_MIN - 1, POLL_MAX + 1, 1.5, '', '10', null, NaN] },
         weeksAhead: { good: [0, WEEKS_MAX], bad: [-1, WEEKS_MAX + 1, 0.5, '', '1', null, NaN] },
     };
@@ -65,7 +70,7 @@ describe('jsonConfig', () => {
         it(`saves ${key} only when the runtime takes it unchanged`, () => {
             expect(items[key].validatorNoSaveOnError).to.equal(true);
             expect(items[key].help, 'shown as the error hint').to.be.a('string').and.not.equal('');
-            expect(items[key]).to.not.have.property('hidden');
+            expect(items[key], 'always correctable').to.not.have.any.keys('hidden', 'disabled');
             const valid = compile(items[key].validator);
             for (const [values, expected] of [
                 [good, true],

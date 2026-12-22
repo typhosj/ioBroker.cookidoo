@@ -17,8 +17,8 @@
     "Update interval (minutes)": "Update-interval (minuten)",
     "Whole number from 1 to 60. The live cooking state arrives on its own.": "Geheel getal van 1 tot 60. De actuele kookstatus komt los daarvan binnen.",
     "Following weeks in the week plan": "Volgende weken in de weekplanning",
-    "Whole number from 0 to 4. With 0, only the current week is read.": "Geheel getal van 0 tot 4. Bij 0 wordt alleen de huidige week opgehaald.",
+    "Whole number from 0 to 4, used only with the week plan. With 0, only the current week is read.": "Geheel getal van 0 tot 4, geldt alleen met de weekplanning. Bij 0 wordt alleen de huidige week opgehaald.",
     "Diagnostics": "Diagnose",
-    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.": "Voor foutmeldingen: slaat de laatste kookberichten, de apparaatmodellen, het abonnementsniveau en de structuur van de lijsten op. Aanmeldgegevens en e-mailadressen worden verwijderd; receptnamen in de kookberichten blijven staan. Bekijk het bestand voordat u het plaatst.",
+    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; texts in the cooking messages, such as recipe names, remain. Look through the file before you post it.": "Voor foutmeldingen: slaat de laatste kookberichten, de apparaatmodellen, het abonnementsniveau en de structuur van de lijsten op. Aanmeldgegevens en e-mailadressen worden verwijderd; teksten in de kookberichten, zoals receptnamen, blijven staan. Bekijk het bestand voordat u het plaatst.",
     "Create diagnostics file": "Diagnosebestand maken"
 }
