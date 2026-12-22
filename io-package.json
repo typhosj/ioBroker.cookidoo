@@ -1,20 +1,20 @@
 {
     "common": {
         "name": "cookidoo",
-        "version": "0.0.1",
+        "version": "0.1.0",
         "news": {
-            "0.0.1": {
-                "en": "initial release",
-                "de": "Erstveröffentlichung",
-                "ru": "Начальная версия",
-                "pt": "lançamento inicial",
-                "nl": "Eerste uitgave",
-                "fr": "Première version",
-                "it": "Versione iniziale",
-                "es": "Versión inicial",
-                "pl": "Pierwsze wydanie",
-                "uk": "Початкова версія",
-                "zh-cn": "首次出版"
+            "0.1.0": {
+                "en": "Initial release: shopping list, week plan, own recipes and collections with commands; recipe search; live cooking state of the Thermomix TM7, not yet tested with an appliance",
+                "de": "Erste Version: Einkaufsliste, Wochenplan, eigene Rezepte und Kollektionen mit Befehlen; Rezeptsuche; Live-Kochstatus des Thermomix TM7, noch nicht mit einem Gerät getestet",
+                "ru": "Первая версия: список покупок, план на неделю, свои рецепты и коллекции с командами; поиск рецептов; текущий статус приготовления Thermomix TM7, ещё не проверено с прибором",
+                "pt": "Versão inicial: lista de compras, plano semanal, receitas próprias e coleções com comandos; pesquisa de receitas; estado de cozedura em tempo real da Thermomix TM7, ainda não testado com um aparelho",
+                "nl": "Eerste uitgave: boodschappenlijst, weekplanning, eigen recepten en collecties met opdrachten; recepten zoeken; actuele kookstatus van de Thermomix TM7, nog niet getest met een apparaat",
+                "fr": "Version initiale : liste de courses, planning de la semaine, recettes personnelles et collections avec commandes ; recherche de recettes ; état de cuisson en direct du Thermomix TM7, pas encore testé avec un appareil",
+                "it": "Versione iniziale: lista della spesa, piano settimanale, ricette proprie e raccolte con comandi; ricerca di ricette; stato di cottura in tempo reale del Bimby/Thermomix TM7, non ancora testato con un apparecchio",
+                "es": "Versión inicial: lista de la compra, plan semanal, recetas propias y colecciones con comandos; búsqueda de recetas; estado de cocción en directo de la Thermomix TM7, aún no probado con un aparato",
+                "pl": "Pierwsze wydanie: lista zakupów, plan tygodnia, własne przepisy i kolekcje z poleceniami; wyszukiwanie przepisów; bieżący stan gotowania Thermomixa TM7, jeszcze nie przetestowany z urządzeniem",
+                "uk": "Початковий випуск: список покупок, план на тиждень, власні рецепти та колекції з командами; пошук рецептів; поточний стан приготування Thermomix TM7, ще не перевірено з приладом",
+                "zh-cn": "首次发布：购物清单、每周计划、自建食谱和合集（支持命令）；食谱搜索；美善品 TM7 的实时烹饪状态，尚未在设备上测试"
             }
         },
         "titleLang": {

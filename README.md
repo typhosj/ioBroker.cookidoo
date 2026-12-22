@@ -176,7 +176,7 @@ Email addresses, passwords, tokens and long IDs are removed from the live messag
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.1.0 (2026-12-22)
 
 - (typhosj) Initial release: shopping list, week plan, own recipes and collections with commands; recipe search; live cooking state of the Thermomix TM7, not yet tested with an appliance
 
