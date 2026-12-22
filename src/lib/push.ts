@@ -84,13 +84,17 @@ export interface PushClient {
 }
 
 /** Creates a client; `onFailed` reports that the client gave up reconnecting by itself. */
-export type PushFactory = (credentials: unknown, onFailed: (error: unknown) => void) => PushClient;
+type PushFactory = (credentials: unknown, onFailed: (error: unknown) => void) => PushClient;
 
 /**
  * The real client. The library reconnects through its own `connect` and `destroy` properties and
  * leaves their rejections unhandled, on which js-controller stops the adapter; both are wrapped here.
+ * An exception while it handles a message, e.g. one that cannot be decrypted, is caught by the library itself.
+ * Known limit: a frame from Google that is no valid protobuf throws in a socket callback of the library that
+ * cannot be reached from here; js-controller then restarts the adapter.
  * Known limit: the library prints warnings and errors to the console, among them the answer to a refused
- * registration and a refresh URL with the installation ID. It only offers a switch for debug output.
+ * registration, a refresh URL with the installation ID and the start of a decrypted message that is no
+ * JSON. It only offers a switch for debug output.
  *
  * @param credentials stored credentials, or anything else for a new registration
  * @param onFailed called when a reconnect of the library failed for good

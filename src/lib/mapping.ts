@@ -7,7 +7,7 @@ export const MAX_PAGES = 20;
 export type Values = Record<string, string | number | boolean | null>;
 
 /** Told how many entries a list lost to MAX_ENTRIES, for a debug line. */
-export type OnDrop = (dropped: number) => void;
+type OnDrop = (dropped: number) => void;
 
 /**
  * The first MAX_ENTRIES entries.
@@ -79,7 +79,7 @@ export interface ShoppingItem {
 }
 
 /** A recipe on the shopping list. */
-export interface ShoppingRecipe {
+interface ShoppingRecipe {
     /** Recipe ID */
     id: string;
     /** Second ID, if Cookidoo sends one */
@@ -91,7 +91,7 @@ export interface ShoppingRecipe {
 }
 
 /** The parsed shopping list. */
-export interface Shopping {
+interface Shopping {
     /** All items */
     items: ShoppingItem[];
     /** Recipes the ingredients come from */
@@ -257,7 +257,7 @@ export function recipesValues(recipes: OwnRecipe[], onDrop?: OnDrop): Values {
 // ---- week plan
 
 /** A recipe in the week plan. */
-export interface PlanRecipe {
+interface PlanRecipe {
     /** Recipe ID */
     id: string;
     /** Null for an unknown own recipe */
@@ -424,7 +424,7 @@ export function parseCollections(
 // ---- account
 
 /** State of the Cookidoo subscription. */
-export interface Subscription {
+interface Subscription {
     /** Subscription is running */
     active: boolean;
     /** Level such as PREMIUM */
@@ -460,9 +460,10 @@ export function parseSubscriptions(raw: unknown): Subscription {
  * @param raw answer of `customer-devices:thermomix-versions`
  */
 export function parseModels(raw: unknown): string[] {
-    return list(raw, 'appliance models').filter(
-        (m): m is string => typeof m === 'string' && /^[A-Za-z0-9]{1,10}$/.test(m),
-    );
+    const entries = list(raw, 'appliance models');
+    const models = entries.filter((m): m is string => typeof m === 'string' && /^[A-Za-z0-9]{1,10}$/.test(m));
+    requireUsable(entries, models.length, 'appliance models');
+    return models;
 }
 
 /**
@@ -471,10 +472,13 @@ export function parseModels(raw: unknown): string[] {
  * @param raw answer of `rmi:devices`
  */
 export function parseMonitored(raw: unknown): string[] {
-    return list(raw, 'monitored appliances').flatMap(d => {
+    const entries = list(raw, 'monitored appliances');
+    const ids = entries.flatMap(d => {
         const id = isRecord(d) ? str(d.deviceId, 200) : null;
         return id ? [id] : [];
     });
+    requireUsable(entries, ids.length, 'monitored appliances');
+    return ids;
 }
 
 /**

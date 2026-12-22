@@ -455,6 +455,49 @@ describe('push with the real client class', () => {
         expect(unhandled).to.deep.equal([]);
     });
 
+    it('goes on after a message the library cannot decrypt', async () => {
+        const printed = mock.method(console, 'error', () => undefined);
+        try {
+            const { channel, log } = setup({ factory: defaultFactory });
+            const start = channel.start(STORED);
+            await flush();
+            const [socket] = FakeSocket.all;
+            socket.emit('connect');
+            socket.emit('data', LOGIN);
+            await start;
+            const field = (tag: number, value: Buffer): Buffer =>
+                Buffer.concat([Buffer.from([tag, value.length]), value]);
+            const text = (tag: number, value: string): Buffer => field(tag, Buffer.from(value));
+            // A header without the value the decryption needs.
+            const header = (key: string): Buffer => field(0x3a, Buffer.concat([text(0x0a, key), text(0x12, 'x=1')]));
+            const message = (id: string): Buffer =>
+                field(
+                    8,
+                    Buffer.concat([
+                        text(0x1a, 'from'),
+                        text(0x2a, 'category'),
+                        header('crypto-key'),
+                        header('encryption'),
+                        text(0x4a, id),
+                    ]),
+                );
+            // The second one is read as well, so the connection is still in use.
+            for (const id of ['P1', 'P2']) {
+                expect(() => socket.emit('data', message(id))).to.not.throw();
+            }
+            expect(printed.mock.calls.map(c => String(c.arguments[0]))).to.deep.equal(
+                Array(2).fill('Error: crypto-key header is missing dh parameter'),
+            );
+            expect(channel.registered).to.equal(true);
+            expect(FakeSocket.all).to.have.length(1);
+            expect(log.some(l => l.startsWith('message'))).to.equal(false);
+            expect(unhandled).to.deep.equal([]);
+            await channel.stop(false);
+        } finally {
+            printed.mock.restore();
+        }
+    });
+
     it('opens no socket when it was stopped during the check-in', async () => {
         let finish: () => void = () => undefined;
         answer = () => new Promise(resolve => (finish = () => void checkedIn().then(resolve)));

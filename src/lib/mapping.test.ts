@@ -170,6 +170,10 @@ describe('mapping', () => {
         expect(parseMonitored([{ deviceId: 'abc' }, { other: 1 }, 'x'])).to.deep.equal(['abc']);
         expect(() => parseModels({})).to.throw(CookidooError);
         expect(() => parseMonitored({})).to.throw(CookidooError);
+        expect(parseModels([])).to.deep.equal([]);
+        expect(parseMonitored([])).to.deep.equal([]);
+        expect(() => parseModels([{ model: 'TM7' }, null])).to.throw(CookidooError, 'no usable entry');
+        expect(() => parseMonitored([{ id: 'abc' }, null])).to.throw(CookidooError, 'no usable entry');
     });
 
     it('reads serving sizes and IDs of created things', () => {
