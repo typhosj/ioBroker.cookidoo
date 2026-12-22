@@ -1,1 +1,24 @@
-{ "Email": "Email" }
+{
+    "This adapter uses the unofficial Cookidoo API. Vorwerk may change it at any time; the adapter then keeps the last values and reports the error in the log.": "Cet adaptateur utilise l'API non officielle de Cookidoo. Vorwerk peut la modifier à tout moment ; l'adaptateur conserve alors les dernières valeurs et signale l'erreur dans le journal.",
+    "Cookidoo account": "Compte Cookidoo",
+    "Email": "E-mail",
+    "The email address used to log in to Cookidoo": "L'adresse e-mail utilisée pour se connecter à Cookidoo",
+    "Password": "Mot de passe",
+    "Required to log in to Cookidoo; stored encrypted": "Nécessaire pour se connecter à Cookidoo ; enregistré sous forme chiffrée",
+    "Country and language": "Pays et langue",
+    "The Cookidoo site of the account, e.g. DE – de-DE for cookidoo.de": "Le site Cookidoo du compte, p. ex. DE – de-DE pour cookidoo.de",
+    "Data to read": "Données à lire",
+    "Live cooking state": "État de cuisson en direct",
+    "Comes from Cookidoo's push messages. Needs a Thermomix TM6 or TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.": "Provient des messages push de Cookidoo. Nécessite un Thermomix TM6 ou TM7 associé à ce compte, avec la surveillance à distance activée, et un abonnement Cookidoo actif.",
+    "Shopping list": "Liste de courses",
+    "Week plan": "Planning de la semaine",
+    "My recipes": "Mes recettes",
+    "Collections": "Collections",
+    "Update interval (minutes)": "Intervalle de mise à jour (minutes)",
+    "Whole number from 1 to 60. The live cooking state arrives on its own.": "Nombre entier de 1 à 60. L'état de cuisson en direct arrive indépendamment.",
+    "Following weeks in the week plan": "Semaines suivantes du planning",
+    "Whole number from 0 to 4. With 0, only the current week is read.": "Nombre entier de 0 à 4. Avec 0, seule la semaine en cours est lue.",
+    "Diagnostics": "Diagnostic",
+    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.": "Pour les rapports de bogues : enregistre les derniers messages de cuisson, les modèles d'appareils, le niveau d'abonnement et la structure des listes. Les données de connexion et les adresses e-mail sont supprimées ; les noms de recettes dans les messages de cuisson sont conservés. Relisez le fichier avant de le publier.",
+    "Create diagnostics file": "Créer un fichier de diagnostic"
+}

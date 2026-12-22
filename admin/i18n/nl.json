@@ -1,1 +1,24 @@
-{ "Email": "Email" }
+{
+    "This adapter uses the unofficial Cookidoo API. Vorwerk may change it at any time; the adapter then keeps the last values and reports the error in the log.": "Deze adapter gebruikt de onofficiële Cookidoo-API. Vorwerk kan deze op elk moment wijzigen; de adapter behoudt dan de laatste waarden en meldt de fout in het logboek.",
+    "Cookidoo account": "Cookidoo-account",
+    "Email": "E-mail",
+    "The email address used to log in to Cookidoo": "Het e-mailadres waarmee u zich aanmeldt bij Cookidoo",
+    "Password": "Wachtwoord",
+    "Required to log in to Cookidoo; stored encrypted": "Vereist om aan te melden bij Cookidoo; wordt versleuteld opgeslagen",
+    "Country and language": "Land en taal",
+    "The Cookidoo site of the account, e.g. DE – de-DE for cookidoo.de": "De Cookidoo-site van het account, bijv. DE – de-DE voor cookidoo.de",
+    "Data to read": "Op te halen gegevens",
+    "Live cooking state": "Actuele kookstatus",
+    "Comes from Cookidoo's push messages. Needs a Thermomix TM6 or TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.": "Komt uit de pushberichten van Cookidoo. Vereist een Thermomix TM6 of TM7 die met dit account is verbonden en waarop bewaking op afstand is ingeschakeld, en een actief Cookidoo-abonnement.",
+    "Shopping list": "Boodschappenlijst",
+    "Week plan": "Weekplanning",
+    "My recipes": "Mijn recepten",
+    "Collections": "Collecties",
+    "Update interval (minutes)": "Update-interval (minuten)",
+    "Whole number from 1 to 60. The live cooking state arrives on its own.": "Geheel getal van 1 tot 60. De actuele kookstatus komt los daarvan binnen.",
+    "Following weeks in the week plan": "Volgende weken in de weekplanning",
+    "Whole number from 0 to 4. With 0, only the current week is read.": "Geheel getal van 0 tot 4. Bij 0 wordt alleen de huidige week opgehaald.",
+    "Diagnostics": "Diagnose",
+    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.": "Voor foutmeldingen: slaat de laatste kookberichten, de apparaatmodellen, het abonnementsniveau en de structuur van de lijsten op. Aanmeldgegevens en e-mailadressen worden verwijderd; receptnamen in de kookberichten blijven staan. Bekijk het bestand voordat u het plaatst.",
+    "Create diagnostics file": "Diagnosebestand maken"
+}

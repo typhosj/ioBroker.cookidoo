@@ -1,1 +1,24 @@
-{ "Email": "Email" }
+{
+    "This adapter uses the unofficial Cookidoo API. Vorwerk may change it at any time; the adapter then keeps the last values and reports the error in the log.": "This adapter uses the unofficial Cookidoo API. Vorwerk may change it at any time; the adapter then keeps the last values and reports the error in the log.",
+    "Cookidoo account": "Cookidoo account",
+    "Email": "Email",
+    "The email address used to log in to Cookidoo": "The email address used to log in to Cookidoo",
+    "Password": "Password",
+    "Required to log in to Cookidoo; stored encrypted": "Required to log in to Cookidoo; stored encrypted",
+    "Country and language": "Country and language",
+    "The Cookidoo site of the account, e.g. DE – de-DE for cookidoo.de": "The Cookidoo site of the account, e.g. DE – de-DE for cookidoo.de",
+    "Data to read": "Data to read",
+    "Live cooking state": "Live cooking state",
+    "Comes from Cookidoo's push messages. Needs a Thermomix TM6 or TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.": "Comes from Cookidoo's push messages. Needs a Thermomix TM6 or TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.",
+    "Shopping list": "Shopping list",
+    "Week plan": "Week plan",
+    "My recipes": "My recipes",
+    "Collections": "Collections",
+    "Update interval (minutes)": "Update interval (minutes)",
+    "Whole number from 1 to 60. The live cooking state arrives on its own.": "Whole number from 1 to 60. The live cooking state arrives on its own.",
+    "Following weeks in the week plan": "Following weeks in the week plan",
+    "Whole number from 0 to 4. With 0, only the current week is read.": "Whole number from 0 to 4. With 0, only the current week is read.",
+    "Diagnostics": "Diagnostics",
+    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.": "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.",
+    "Create diagnostics file": "Create diagnostics file"
+}

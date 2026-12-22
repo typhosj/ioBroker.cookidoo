@@ -1,1 +1,24 @@
-{ "Email": "Email" }
+{
+    "This adapter uses the unofficial Cookidoo API. Vorwerk may change it at any time; the adapter then keeps the last values and reports the error in the log.": "Este adaptador utiliza la API no oficial de Cookidoo. Vorwerk puede cambiarla en cualquier momento; en ese caso, el adaptador conserva los últimos valores e informa del error en el registro.",
+    "Cookidoo account": "Cuenta de Cookidoo",
+    "Email": "Correo electrónico",
+    "The email address used to log in to Cookidoo": "La dirección de correo electrónico con la que inicia sesión en Cookidoo",
+    "Password": "Contraseña",
+    "Required to log in to Cookidoo; stored encrypted": "Necesaria para iniciar sesión en Cookidoo; se guarda cifrada",
+    "Country and language": "País e idioma",
+    "The Cookidoo site of the account, e.g. DE – de-DE for cookidoo.de": "El sitio de Cookidoo de la cuenta, p. ej. DE – de-DE para cookidoo.de",
+    "Data to read": "Datos que se leen",
+    "Live cooking state": "Estado de cocción en directo",
+    "Comes from Cookidoo's push messages. Needs a Thermomix TM6 or TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.": "Procede de los mensajes push de Cookidoo. Requiere una Thermomix TM6 o TM7 conectada a esta cuenta con la supervisión remota activada y una suscripción activa a Cookidoo.",
+    "Shopping list": "Lista de la compra",
+    "Week plan": "Plan semanal",
+    "My recipes": "Mis recetas",
+    "Collections": "Colecciones",
+    "Update interval (minutes)": "Intervalo de actualización (minutos)",
+    "Whole number from 1 to 60. The live cooking state arrives on its own.": "Número entero de 1 a 60. El estado de cocción en directo llega por separado.",
+    "Following weeks in the week plan": "Semanas siguientes del plan semanal",
+    "Whole number from 0 to 4. With 0, only the current week is read.": "Número entero de 0 a 4. Con 0 solo se lee la semana actual.",
+    "Diagnostics": "Diagnóstico",
+    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.": "Para informes de errores: guarda los últimos mensajes de cocción, los modelos de los aparatos, el nivel de suscripción y la estructura de las listas. Los datos de acceso y las direcciones de correo se eliminan; los nombres de recetas en los mensajes de cocción se conservan. Revise el archivo antes de publicarlo.",
+    "Create diagnostics file": "Crear archivo de diagnóstico"
+}

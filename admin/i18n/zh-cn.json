@@ -1,1 +1,24 @@
-{ "Email": "Email" }
+{
+    "This adapter uses the unofficial Cookidoo API. Vorwerk may change it at any time; the adapter then keeps the last values and reports the error in the log.": "此适配器使用非官方的 Cookidoo API。Vorwerk 可能随时更改该接口；届时适配器会保留最后的值，并在日志中报告错误。",
+    "Cookidoo account": "Cookidoo 账户",
+    "Email": "电子邮件",
+    "The email address used to log in to Cookidoo": "用于登录 Cookidoo 的电子邮件地址",
+    "Password": "密码",
+    "Required to log in to Cookidoo; stored encrypted": "登录 Cookidoo 所必需；以加密方式存储",
+    "Country and language": "国家和语言",
+    "The Cookidoo site of the account, e.g. DE – de-DE for cookidoo.de": "该账户所属的 Cookidoo 网站，例如 cookidoo.de 对应 DE – de-DE",
+    "Data to read": "要读取的数据",
+    "Live cooking state": "实时烹饪状态",
+    "Comes from Cookidoo's push messages. Needs a Thermomix TM6 or TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.": "来自 Cookidoo 的推送消息。需要一台已连接到此账户并开启远程监控的 Thermomix TM6 或 TM7，以及有效的 Cookidoo 订阅。",
+    "Shopping list": "购物清单",
+    "Week plan": "周计划",
+    "My recipes": "我的食谱",
+    "Collections": "收藏集",
+    "Update interval (minutes)": "更新间隔（分钟）",
+    "Whole number from 1 to 60. The live cooking state arrives on its own.": "1 到 60 之间的整数。实时烹饪状态会单独推送。",
+    "Following weeks in the week plan": "周计划中的后续周数",
+    "Whole number from 0 to 4. With 0, only the current week is read.": "0 到 4 之间的整数。为 0 时仅读取当前周。",
+    "Diagnostics": "诊断",
+    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.": "用于错误报告：保存最近的烹饪消息、设备型号、订阅级别以及各列表的结构。登录数据和电子邮件地址会被删除；烹饪消息中的食谱名称会保留。发布前请仔细检查该文件。",
+    "Create diagnostics file": "创建诊断文件"
+}

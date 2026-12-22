@@ -1,1 +1,24 @@
-{ "Email": "Email" }
+{
+    "This adapter uses the unofficial Cookidoo API. Vorwerk may change it at any time; the adapter then keeps the last values and reports the error in the log.": "Этот адаптер использует неофициальный API Cookidoo. Vorwerk может изменить его в любой момент; тогда адаптер сохраняет последние значения и сообщает об ошибке в журнале.",
+    "Cookidoo account": "Аккаунт Cookidoo",
+    "Email": "Электронная почта",
+    "The email address used to log in to Cookidoo": "Адрес электронной почты для входа в Cookidoo",
+    "Password": "Пароль",
+    "Required to log in to Cookidoo; stored encrypted": "Нужен для входа в Cookidoo; хранится в зашифрованном виде",
+    "Country and language": "Страна и язык",
+    "The Cookidoo site of the account, e.g. DE – de-DE for cookidoo.de": "Сайт Cookidoo этого аккаунта, например DE – de-DE для cookidoo.de",
+    "Data to read": "Считываемые данные",
+    "Live cooking state": "Текущий статус приготовления",
+    "Comes from Cookidoo's push messages. Needs a Thermomix TM6 or TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.": "Поступает из push-сообщений Cookidoo. Нужен Thermomix TM6 или TM7, подключённый к этому аккаунту, с включённым удалённым мониторингом, а также активная подписка Cookidoo.",
+    "Shopping list": "Список покупок",
+    "Week plan": "План на неделю",
+    "My recipes": "Мои рецепты",
+    "Collections": "Коллекции",
+    "Update interval (minutes)": "Интервал обновления (минуты)",
+    "Whole number from 1 to 60. The live cooking state arrives on its own.": "Целое число от 1 до 60. Текущий статус приготовления приходит независимо.",
+    "Following weeks in the week plan": "Следующие недели в плане",
+    "Whole number from 0 to 4. With 0, only the current week is read.": "Целое число от 0 до 4. При 0 считывается только текущая неделя.",
+    "Diagnostics": "Диагностика",
+    "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.": "Для отчётов об ошибках: сохраняет последние сообщения о приготовлении, модели приборов, уровень подписки и структуру списков. Данные для входа и адреса электронной почты удаляются; названия рецептов в сообщениях о приготовлении остаются. Просмотрите файл перед публикацией.",
+    "Create diagnostics file": "Создать файл диагностики"
+}

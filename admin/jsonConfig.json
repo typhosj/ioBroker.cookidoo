@@ -2,9 +2,1678 @@
     "i18n": true,
     "type": "panel",
     "items": {
+        "unofficialNote": {
+            "type": "staticText",
+            "text": "This adapter uses the unofficial Cookidoo API. Vorwerk may change it at any time; the adapter then keeps the last values and reports the error in the log.",
+            "xs": 12,
+            "sm": 10,
+            "md": 10,
+            "lg": 10,
+            "xl": 10
+        },
+        "accountHeader": {
+            "type": "header",
+            "text": "Cookidoo account",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
         "email": {
             "type": "text",
             "label": "Email",
+            "help": "The email address used to log in to Cookidoo",
+            "validator": "typeof data.email === 'string' && data.email.includes('@')",
+            "validatorNoSaveOnError": true,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "password": {
+            "type": "password",
+            "label": "Password",
+            "help": "Required to log in to Cookidoo; stored encrypted",
+            "validator": "typeof data.password === 'string' && data.password !== ''",
+            "validatorNoSaveOnError": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "locale": {
+            "type": "autocomplete",
+            "label": "Country and language",
+            "help": "The Cookidoo site of the account, e.g. DE – de-DE for cookidoo.de",
+            "validator": "typeof data.locale === 'string' && data.locale !== ''",
+            "validatorNoSaveOnError": true,
+            "freeSolo": false,
+            "options": [
+                {
+                    "value": "ae/el",
+                    "label": "AE – el"
+                },
+                {
+                    "value": "ae/en",
+                    "label": "AE – en"
+                },
+                {
+                    "value": "ae/es",
+                    "label": "AE – es"
+                },
+                {
+                    "value": "ae/fr",
+                    "label": "AE – fr"
+                },
+                {
+                    "value": "ae/hu",
+                    "label": "AE – hu"
+                },
+                {
+                    "value": "ae/id",
+                    "label": "AE – id"
+                },
+                {
+                    "value": "ae/pt-BR",
+                    "label": "AE – pt-BR"
+                },
+                {
+                    "value": "ae/ro",
+                    "label": "AE – ro"
+                },
+                {
+                    "value": "ae/vi",
+                    "label": "AE – vi"
+                },
+                {
+                    "value": "ae/zh-Hans",
+                    "label": "AE – zh-Hans"
+                },
+                {
+                    "value": "ar/el",
+                    "label": "AR – el"
+                },
+                {
+                    "value": "ar/en",
+                    "label": "AR – en"
+                },
+                {
+                    "value": "ar/es",
+                    "label": "AR – es"
+                },
+                {
+                    "value": "ar/fr",
+                    "label": "AR – fr"
+                },
+                {
+                    "value": "ar/hu",
+                    "label": "AR – hu"
+                },
+                {
+                    "value": "ar/id",
+                    "label": "AR – id"
+                },
+                {
+                    "value": "ar/pt-BR",
+                    "label": "AR – pt-BR"
+                },
+                {
+                    "value": "ar/ro",
+                    "label": "AR – ro"
+                },
+                {
+                    "value": "ar/vi",
+                    "label": "AR – vi"
+                },
+                {
+                    "value": "ar/zh-Hans",
+                    "label": "AR – zh-Hans"
+                },
+                {
+                    "value": "at/de-AT",
+                    "label": "AT – de-AT"
+                },
+                {
+                    "value": "au/en-AU",
+                    "label": "AU – en-AU"
+                },
+                {
+                    "value": "be/de-BE",
+                    "label": "BE – de-BE"
+                },
+                {
+                    "value": "be/en",
+                    "label": "BE – en"
+                },
+                {
+                    "value": "be/fr-BE",
+                    "label": "BE – fr-BE"
+                },
+                {
+                    "value": "be/nl-BE",
+                    "label": "BE – nl-BE"
+                },
+                {
+                    "value": "bn/el",
+                    "label": "BN – el"
+                },
+                {
+                    "value": "bn/en",
+                    "label": "BN – en"
+                },
+                {
+                    "value": "bn/es",
+                    "label": "BN – es"
+                },
+                {
+                    "value": "bn/fr",
+                    "label": "BN – fr"
+                },
+                {
+                    "value": "bn/hu",
+                    "label": "BN – hu"
+                },
+                {
+                    "value": "bn/id",
+                    "label": "BN – id"
+                },
+                {
+                    "value": "bn/pt-BR",
+                    "label": "BN – pt-BR"
+                },
+                {
+                    "value": "bn/ro",
+                    "label": "BN – ro"
+                },
+                {
+                    "value": "bn/vi",
+                    "label": "BN – vi"
+                },
+                {
+                    "value": "bn/zh-Hans",
+                    "label": "BN – zh-Hans"
+                },
+                {
+                    "value": "br/el",
+                    "label": "BR – el"
+                },
+                {
+                    "value": "br/en",
+                    "label": "BR – en"
+                },
+                {
+                    "value": "br/es",
+                    "label": "BR – es"
+                },
+                {
+                    "value": "br/fr",
+                    "label": "BR – fr"
+                },
+                {
+                    "value": "br/hu",
+                    "label": "BR – hu"
+                },
+                {
+                    "value": "br/id",
+                    "label": "BR – id"
+                },
+                {
+                    "value": "br/pt-BR",
+                    "label": "BR – pt-BR"
+                },
+                {
+                    "value": "br/ro",
+                    "label": "BR – ro"
+                },
+                {
+                    "value": "br/vi",
+                    "label": "BR – vi"
+                },
+                {
+                    "value": "br/zh-Hans",
+                    "label": "BR – zh-Hans"
+                },
+                {
+                    "value": "ca/en-CA",
+                    "label": "CA – en-CA"
+                },
+                {
+                    "value": "ca/fr-CA",
+                    "label": "CA – fr-CA"
+                },
+                {
+                    "value": "ch/de-CH",
+                    "label": "CH – de-CH"
+                },
+                {
+                    "value": "ch/en",
+                    "label": "CH – en"
+                },
+                {
+                    "value": "ch/fr-CH",
+                    "label": "CH – fr-CH"
+                },
+                {
+                    "value": "ch/it-CH",
+                    "label": "CH – it-CH"
+                },
+                {
+                    "value": "cl/el",
+                    "label": "CL – el"
+                },
+                {
+                    "value": "cl/en",
+                    "label": "CL – en"
+                },
+                {
+                    "value": "cl/es",
+                    "label": "CL – es"
+                },
+                {
+                    "value": "cl/fr",
+                    "label": "CL – fr"
+                },
+                {
+                    "value": "cl/hu",
+                    "label": "CL – hu"
+                },
+                {
+                    "value": "cl/id",
+                    "label": "CL – id"
+                },
+                {
+                    "value": "cl/pt-BR",
+                    "label": "CL – pt-BR"
+                },
+                {
+                    "value": "cl/ro",
+                    "label": "CL – ro"
+                },
+                {
+                    "value": "cl/vi",
+                    "label": "CL – vi"
+                },
+                {
+                    "value": "cl/zh-Hans",
+                    "label": "CL – zh-Hans"
+                },
+                {
+                    "value": "co/el",
+                    "label": "CO – el"
+                },
+                {
+                    "value": "co/en",
+                    "label": "CO – en"
+                },
+                {
+                    "value": "co/es",
+                    "label": "CO – es"
+                },
+                {
+                    "value": "co/fr",
+                    "label": "CO – fr"
+                },
+                {
+                    "value": "co/hu",
+                    "label": "CO – hu"
+                },
+                {
+                    "value": "co/id",
+                    "label": "CO – id"
+                },
+                {
+                    "value": "co/pt-BR",
+                    "label": "CO – pt-BR"
+                },
+                {
+                    "value": "co/ro",
+                    "label": "CO – ro"
+                },
+                {
+                    "value": "co/vi",
+                    "label": "CO – vi"
+                },
+                {
+                    "value": "co/zh-Hans",
+                    "label": "CO – zh-Hans"
+                },
+                {
+                    "value": "cy/el",
+                    "label": "CY – el"
+                },
+                {
+                    "value": "cy/en",
+                    "label": "CY – en"
+                },
+                {
+                    "value": "cy/es",
+                    "label": "CY – es"
+                },
+                {
+                    "value": "cy/fr",
+                    "label": "CY – fr"
+                },
+                {
+                    "value": "cy/hu",
+                    "label": "CY – hu"
+                },
+                {
+                    "value": "cy/id",
+                    "label": "CY – id"
+                },
+                {
+                    "value": "cy/pt-BR",
+                    "label": "CY – pt-BR"
+                },
+                {
+                    "value": "cy/ro",
+                    "label": "CY – ro"
+                },
+                {
+                    "value": "cy/vi",
+                    "label": "CY – vi"
+                },
+                {
+                    "value": "cy/zh-Hans",
+                    "label": "CY – zh-Hans"
+                },
+                {
+                    "value": "cz/cs",
+                    "label": "CZ – cs"
+                },
+                {
+                    "value": "de/de-DE",
+                    "label": "DE – de-DE"
+                },
+                {
+                    "value": "dk/el",
+                    "label": "DK – el"
+                },
+                {
+                    "value": "dk/en",
+                    "label": "DK – en"
+                },
+                {
+                    "value": "dk/es",
+                    "label": "DK – es"
+                },
+                {
+                    "value": "dk/fr",
+                    "label": "DK – fr"
+                },
+                {
+                    "value": "dk/hu",
+                    "label": "DK – hu"
+                },
+                {
+                    "value": "dk/id",
+                    "label": "DK – id"
+                },
+                {
+                    "value": "dk/pt-BR",
+                    "label": "DK – pt-BR"
+                },
+                {
+                    "value": "dk/ro",
+                    "label": "DK – ro"
+                },
+                {
+                    "value": "dk/vi",
+                    "label": "DK – vi"
+                },
+                {
+                    "value": "dk/zh-Hans",
+                    "label": "DK – zh-Hans"
+                },
+                {
+                    "value": "ee/el",
+                    "label": "EE – el"
+                },
+                {
+                    "value": "ee/en",
+                    "label": "EE – en"
+                },
+                {
+                    "value": "ee/es",
+                    "label": "EE – es"
+                },
+                {
+                    "value": "ee/fr",
+                    "label": "EE – fr"
+                },
+                {
+                    "value": "ee/hu",
+                    "label": "EE – hu"
+                },
+                {
+                    "value": "ee/id",
+                    "label": "EE – id"
+                },
+                {
+                    "value": "ee/pt-BR",
+                    "label": "EE – pt-BR"
+                },
+                {
+                    "value": "ee/ro",
+                    "label": "EE – ro"
+                },
+                {
+                    "value": "ee/vi",
+                    "label": "EE – vi"
+                },
+                {
+                    "value": "ee/zh-Hans",
+                    "label": "EE – zh-Hans"
+                },
+                {
+                    "value": "es/es-ES",
+                    "label": "ES – es-ES"
+                },
+                {
+                    "value": "fr/fr-FR",
+                    "label": "FR – fr-FR"
+                },
+                {
+                    "value": "gb/en-GB",
+                    "label": "GB – en-GB"
+                },
+                {
+                    "value": "gr/el",
+                    "label": "GR – el"
+                },
+                {
+                    "value": "gr/en",
+                    "label": "GR – en"
+                },
+                {
+                    "value": "gr/es",
+                    "label": "GR – es"
+                },
+                {
+                    "value": "gr/fr",
+                    "label": "GR – fr"
+                },
+                {
+                    "value": "gr/hu",
+                    "label": "GR – hu"
+                },
+                {
+                    "value": "gr/id",
+                    "label": "GR – id"
+                },
+                {
+                    "value": "gr/pt-BR",
+                    "label": "GR – pt-BR"
+                },
+                {
+                    "value": "gr/ro",
+                    "label": "GR – ro"
+                },
+                {
+                    "value": "gr/vi",
+                    "label": "GR – vi"
+                },
+                {
+                    "value": "gr/zh-Hans",
+                    "label": "GR – zh-Hans"
+                },
+                {
+                    "value": "gt/el",
+                    "label": "GT – el"
+                },
+                {
+                    "value": "gt/en",
+                    "label": "GT – en"
+                },
+                {
+                    "value": "gt/es",
+                    "label": "GT – es"
+                },
+                {
+                    "value": "gt/fr",
+                    "label": "GT – fr"
+                },
+                {
+                    "value": "gt/hu",
+                    "label": "GT – hu"
+                },
+                {
+                    "value": "gt/id",
+                    "label": "GT – id"
+                },
+                {
+                    "value": "gt/pt-BR",
+                    "label": "GT – pt-BR"
+                },
+                {
+                    "value": "gt/ro",
+                    "label": "GT – ro"
+                },
+                {
+                    "value": "gt/vi",
+                    "label": "GT – vi"
+                },
+                {
+                    "value": "gt/zh-Hans",
+                    "label": "GT – zh-Hans"
+                },
+                {
+                    "value": "hu/el",
+                    "label": "HU – el"
+                },
+                {
+                    "value": "hu/en",
+                    "label": "HU – en"
+                },
+                {
+                    "value": "hu/es",
+                    "label": "HU – es"
+                },
+                {
+                    "value": "hu/fr",
+                    "label": "HU – fr"
+                },
+                {
+                    "value": "hu/hu",
+                    "label": "HU – hu"
+                },
+                {
+                    "value": "hu/id",
+                    "label": "HU – id"
+                },
+                {
+                    "value": "hu/pt-BR",
+                    "label": "HU – pt-BR"
+                },
+                {
+                    "value": "hu/ro",
+                    "label": "HU – ro"
+                },
+                {
+                    "value": "hu/vi",
+                    "label": "HU – vi"
+                },
+                {
+                    "value": "hu/zh-Hans",
+                    "label": "HU – zh-Hans"
+                },
+                {
+                    "value": "id/el",
+                    "label": "ID – el"
+                },
+                {
+                    "value": "id/en",
+                    "label": "ID – en"
+                },
+                {
+                    "value": "id/es",
+                    "label": "ID – es"
+                },
+                {
+                    "value": "id/fr",
+                    "label": "ID – fr"
+                },
+                {
+                    "value": "id/hu",
+                    "label": "ID – hu"
+                },
+                {
+                    "value": "id/id",
+                    "label": "ID – id"
+                },
+                {
+                    "value": "id/pt-BR",
+                    "label": "ID – pt-BR"
+                },
+                {
+                    "value": "id/ro",
+                    "label": "ID – ro"
+                },
+                {
+                    "value": "id/vi",
+                    "label": "ID – vi"
+                },
+                {
+                    "value": "id/zh-Hans",
+                    "label": "ID – zh-Hans"
+                },
+                {
+                    "value": "ie/en-GB",
+                    "label": "IE – en-GB"
+                },
+                {
+                    "value": "il/el",
+                    "label": "IL – el"
+                },
+                {
+                    "value": "il/en",
+                    "label": "IL – en"
+                },
+                {
+                    "value": "il/es",
+                    "label": "IL – es"
+                },
+                {
+                    "value": "il/fr",
+                    "label": "IL – fr"
+                },
+                {
+                    "value": "il/hu",
+                    "label": "IL – hu"
+                },
+                {
+                    "value": "il/id",
+                    "label": "IL – id"
+                },
+                {
+                    "value": "il/pt-BR",
+                    "label": "IL – pt-BR"
+                },
+                {
+                    "value": "il/ro",
+                    "label": "IL – ro"
+                },
+                {
+                    "value": "il/vi",
+                    "label": "IL – vi"
+                },
+                {
+                    "value": "il/zh-Hans",
+                    "label": "IL – zh-Hans"
+                },
+                {
+                    "value": "is/el",
+                    "label": "IS – el"
+                },
+                {
+                    "value": "is/en",
+                    "label": "IS – en"
+                },
+                {
+                    "value": "is/es",
+                    "label": "IS – es"
+                },
+                {
+                    "value": "is/fr",
+                    "label": "IS – fr"
+                },
+                {
+                    "value": "is/hu",
+                    "label": "IS – hu"
+                },
+                {
+                    "value": "is/id",
+                    "label": "IS – id"
+                },
+                {
+                    "value": "is/pt-BR",
+                    "label": "IS – pt-BR"
+                },
+                {
+                    "value": "is/ro",
+                    "label": "IS – ro"
+                },
+                {
+                    "value": "is/vi",
+                    "label": "IS – vi"
+                },
+                {
+                    "value": "is/zh-Hans",
+                    "label": "IS – zh-Hans"
+                },
+                {
+                    "value": "it/it-IT",
+                    "label": "IT – it-IT"
+                },
+                {
+                    "value": "kw/el",
+                    "label": "KW – el"
+                },
+                {
+                    "value": "kw/en",
+                    "label": "KW – en"
+                },
+                {
+                    "value": "kw/es",
+                    "label": "KW – es"
+                },
+                {
+                    "value": "kw/fr",
+                    "label": "KW – fr"
+                },
+                {
+                    "value": "kw/hu",
+                    "label": "KW – hu"
+                },
+                {
+                    "value": "kw/id",
+                    "label": "KW – id"
+                },
+                {
+                    "value": "kw/pt-BR",
+                    "label": "KW – pt-BR"
+                },
+                {
+                    "value": "kw/ro",
+                    "label": "KW – ro"
+                },
+                {
+                    "value": "kw/vi",
+                    "label": "KW – vi"
+                },
+                {
+                    "value": "kw/zh-Hans",
+                    "label": "KW – zh-Hans"
+                },
+                {
+                    "value": "lt/el",
+                    "label": "LT – el"
+                },
+                {
+                    "value": "lt/en",
+                    "label": "LT – en"
+                },
+                {
+                    "value": "lt/es",
+                    "label": "LT – es"
+                },
+                {
+                    "value": "lt/fr",
+                    "label": "LT – fr"
+                },
+                {
+                    "value": "lt/hu",
+                    "label": "LT – hu"
+                },
+                {
+                    "value": "lt/id",
+                    "label": "LT – id"
+                },
+                {
+                    "value": "lt/pt-BR",
+                    "label": "LT – pt-BR"
+                },
+                {
+                    "value": "lt/ro",
+                    "label": "LT – ro"
+                },
+                {
+                    "value": "lt/vi",
+                    "label": "LT – vi"
+                },
+                {
+                    "value": "lt/zh-Hans",
+                    "label": "LT – zh-Hans"
+                },
+                {
+                    "value": "lu/de-BE",
+                    "label": "LU – de-BE"
+                },
+                {
+                    "value": "lu/en",
+                    "label": "LU – en"
+                },
+                {
+                    "value": "lu/fr-BE",
+                    "label": "LU – fr-BE"
+                },
+                {
+                    "value": "lu/nl-BE",
+                    "label": "LU – nl-BE"
+                },
+                {
+                    "value": "ma/el",
+                    "label": "MA – el"
+                },
+                {
+                    "value": "ma/en",
+                    "label": "MA – en"
+                },
+                {
+                    "value": "ma/es",
+                    "label": "MA – es"
+                },
+                {
+                    "value": "ma/fr",
+                    "label": "MA – fr"
+                },
+                {
+                    "value": "ma/hu",
+                    "label": "MA – hu"
+                },
+                {
+                    "value": "ma/id",
+                    "label": "MA – id"
+                },
+                {
+                    "value": "ma/pt-BR",
+                    "label": "MA – pt-BR"
+                },
+                {
+                    "value": "ma/ro",
+                    "label": "MA – ro"
+                },
+                {
+                    "value": "ma/vi",
+                    "label": "MA – vi"
+                },
+                {
+                    "value": "ma/zh-Hans",
+                    "label": "MA – zh-Hans"
+                },
+                {
+                    "value": "mt/el",
+                    "label": "MT – el"
+                },
+                {
+                    "value": "mt/en",
+                    "label": "MT – en"
+                },
+                {
+                    "value": "mt/es",
+                    "label": "MT – es"
+                },
+                {
+                    "value": "mt/fr",
+                    "label": "MT – fr"
+                },
+                {
+                    "value": "mt/hu",
+                    "label": "MT – hu"
+                },
+                {
+                    "value": "mt/id",
+                    "label": "MT – id"
+                },
+                {
+                    "value": "mt/pt-BR",
+                    "label": "MT – pt-BR"
+                },
+                {
+                    "value": "mt/ro",
+                    "label": "MT – ro"
+                },
+                {
+                    "value": "mt/vi",
+                    "label": "MT – vi"
+                },
+                {
+                    "value": "mt/zh-Hans",
+                    "label": "MT – zh-Hans"
+                },
+                {
+                    "value": "mx/es-MX",
+                    "label": "MX – es-MX"
+                },
+                {
+                    "value": "my/el",
+                    "label": "MY – el"
+                },
+                {
+                    "value": "my/en",
+                    "label": "MY – en"
+                },
+                {
+                    "value": "my/es",
+                    "label": "MY – es"
+                },
+                {
+                    "value": "my/fr",
+                    "label": "MY – fr"
+                },
+                {
+                    "value": "my/hu",
+                    "label": "MY – hu"
+                },
+                {
+                    "value": "my/id",
+                    "label": "MY – id"
+                },
+                {
+                    "value": "my/pt-BR",
+                    "label": "MY – pt-BR"
+                },
+                {
+                    "value": "my/ro",
+                    "label": "MY – ro"
+                },
+                {
+                    "value": "my/vi",
+                    "label": "MY – vi"
+                },
+                {
+                    "value": "my/zh-Hans",
+                    "label": "MY – zh-Hans"
+                },
+                {
+                    "value": "nl/de-BE",
+                    "label": "NL – de-BE"
+                },
+                {
+                    "value": "nl/en",
+                    "label": "NL – en"
+                },
+                {
+                    "value": "nl/fr-BE",
+                    "label": "NL – fr-BE"
+                },
+                {
+                    "value": "nl/nl-BE",
+                    "label": "NL – nl-BE"
+                },
+                {
+                    "value": "no/el",
+                    "label": "NO – el"
+                },
+                {
+                    "value": "no/en",
+                    "label": "NO – en"
+                },
+                {
+                    "value": "no/es",
+                    "label": "NO – es"
+                },
+                {
+                    "value": "no/fr",
+                    "label": "NO – fr"
+                },
+                {
+                    "value": "no/hu",
+                    "label": "NO – hu"
+                },
+                {
+                    "value": "no/id",
+                    "label": "NO – id"
+                },
+                {
+                    "value": "no/pt-BR",
+                    "label": "NO – pt-BR"
+                },
+                {
+                    "value": "no/ro",
+                    "label": "NO – ro"
+                },
+                {
+                    "value": "no/vi",
+                    "label": "NO – vi"
+                },
+                {
+                    "value": "no/zh-Hans",
+                    "label": "NO – zh-Hans"
+                },
+                {
+                    "value": "nz/en-AU",
+                    "label": "NZ – en-AU"
+                },
+                {
+                    "value": "pa/el",
+                    "label": "PA – el"
+                },
+                {
+                    "value": "pa/en",
+                    "label": "PA – en"
+                },
+                {
+                    "value": "pa/es",
+                    "label": "PA – es"
+                },
+                {
+                    "value": "pa/fr",
+                    "label": "PA – fr"
+                },
+                {
+                    "value": "pa/hu",
+                    "label": "PA – hu"
+                },
+                {
+                    "value": "pa/id",
+                    "label": "PA – id"
+                },
+                {
+                    "value": "pa/pt-BR",
+                    "label": "PA – pt-BR"
+                },
+                {
+                    "value": "pa/ro",
+                    "label": "PA – ro"
+                },
+                {
+                    "value": "pa/vi",
+                    "label": "PA – vi"
+                },
+                {
+                    "value": "pa/zh-Hans",
+                    "label": "PA – zh-Hans"
+                },
+                {
+                    "value": "pe/el",
+                    "label": "PE – el"
+                },
+                {
+                    "value": "pe/en",
+                    "label": "PE – en"
+                },
+                {
+                    "value": "pe/es",
+                    "label": "PE – es"
+                },
+                {
+                    "value": "pe/fr",
+                    "label": "PE – fr"
+                },
+                {
+                    "value": "pe/hu",
+                    "label": "PE – hu"
+                },
+                {
+                    "value": "pe/id",
+                    "label": "PE – id"
+                },
+                {
+                    "value": "pe/pt-BR",
+                    "label": "PE – pt-BR"
+                },
+                {
+                    "value": "pe/ro",
+                    "label": "PE – ro"
+                },
+                {
+                    "value": "pe/vi",
+                    "label": "PE – vi"
+                },
+                {
+                    "value": "pe/zh-Hans",
+                    "label": "PE – zh-Hans"
+                },
+                {
+                    "value": "ph/el",
+                    "label": "PH – el"
+                },
+                {
+                    "value": "ph/en",
+                    "label": "PH – en"
+                },
+                {
+                    "value": "ph/es",
+                    "label": "PH – es"
+                },
+                {
+                    "value": "ph/fr",
+                    "label": "PH – fr"
+                },
+                {
+                    "value": "ph/hu",
+                    "label": "PH – hu"
+                },
+                {
+                    "value": "ph/id",
+                    "label": "PH – id"
+                },
+                {
+                    "value": "ph/pt-BR",
+                    "label": "PH – pt-BR"
+                },
+                {
+                    "value": "ph/ro",
+                    "label": "PH – ro"
+                },
+                {
+                    "value": "ph/vi",
+                    "label": "PH – vi"
+                },
+                {
+                    "value": "ph/zh-Hans",
+                    "label": "PH – zh-Hans"
+                },
+                {
+                    "value": "pl/pl",
+                    "label": "PL – pl"
+                },
+                {
+                    "value": "pt/pt-PT",
+                    "label": "PT – pt-PT"
+                },
+                {
+                    "value": "py/el",
+                    "label": "PY – el"
+                },
+                {
+                    "value": "py/en",
+                    "label": "PY – en"
+                },
+                {
+                    "value": "py/es",
+                    "label": "PY – es"
+                },
+                {
+                    "value": "py/fr",
+                    "label": "PY – fr"
+                },
+                {
+                    "value": "py/hu",
+                    "label": "PY – hu"
+                },
+                {
+                    "value": "py/id",
+                    "label": "PY – id"
+                },
+                {
+                    "value": "py/pt-BR",
+                    "label": "PY – pt-BR"
+                },
+                {
+                    "value": "py/ro",
+                    "label": "PY – ro"
+                },
+                {
+                    "value": "py/vi",
+                    "label": "PY – vi"
+                },
+                {
+                    "value": "py/zh-Hans",
+                    "label": "PY – zh-Hans"
+                },
+                {
+                    "value": "ro/el",
+                    "label": "RO – el"
+                },
+                {
+                    "value": "ro/en",
+                    "label": "RO – en"
+                },
+                {
+                    "value": "ro/es",
+                    "label": "RO – es"
+                },
+                {
+                    "value": "ro/fr",
+                    "label": "RO – fr"
+                },
+                {
+                    "value": "ro/hu",
+                    "label": "RO – hu"
+                },
+                {
+                    "value": "ro/id",
+                    "label": "RO – id"
+                },
+                {
+                    "value": "ro/pt-BR",
+                    "label": "RO – pt-BR"
+                },
+                {
+                    "value": "ro/ro",
+                    "label": "RO – ro"
+                },
+                {
+                    "value": "ro/vi",
+                    "label": "RO – vi"
+                },
+                {
+                    "value": "ro/zh-Hans",
+                    "label": "RO – zh-Hans"
+                },
+                {
+                    "value": "sa/el",
+                    "label": "SA – el"
+                },
+                {
+                    "value": "sa/en",
+                    "label": "SA – en"
+                },
+                {
+                    "value": "sa/es",
+                    "label": "SA – es"
+                },
+                {
+                    "value": "sa/fr",
+                    "label": "SA – fr"
+                },
+                {
+                    "value": "sa/hu",
+                    "label": "SA – hu"
+                },
+                {
+                    "value": "sa/id",
+                    "label": "SA – id"
+                },
+                {
+                    "value": "sa/pt-BR",
+                    "label": "SA – pt-BR"
+                },
+                {
+                    "value": "sa/ro",
+                    "label": "SA – ro"
+                },
+                {
+                    "value": "sa/vi",
+                    "label": "SA – vi"
+                },
+                {
+                    "value": "sa/zh-Hans",
+                    "label": "SA – zh-Hans"
+                },
+                {
+                    "value": "se/el",
+                    "label": "SE – el"
+                },
+                {
+                    "value": "se/en",
+                    "label": "SE – en"
+                },
+                {
+                    "value": "se/es",
+                    "label": "SE – es"
+                },
+                {
+                    "value": "se/fr",
+                    "label": "SE – fr"
+                },
+                {
+                    "value": "se/hu",
+                    "label": "SE – hu"
+                },
+                {
+                    "value": "se/id",
+                    "label": "SE – id"
+                },
+                {
+                    "value": "se/pt-BR",
+                    "label": "SE – pt-BR"
+                },
+                {
+                    "value": "se/ro",
+                    "label": "SE – ro"
+                },
+                {
+                    "value": "se/vi",
+                    "label": "SE – vi"
+                },
+                {
+                    "value": "se/zh-Hans",
+                    "label": "SE – zh-Hans"
+                },
+                {
+                    "value": "sg/el",
+                    "label": "SG – el"
+                },
+                {
+                    "value": "sg/en",
+                    "label": "SG – en"
+                },
+                {
+                    "value": "sg/es",
+                    "label": "SG – es"
+                },
+                {
+                    "value": "sg/fr",
+                    "label": "SG – fr"
+                },
+                {
+                    "value": "sg/hu",
+                    "label": "SG – hu"
+                },
+                {
+                    "value": "sg/id",
+                    "label": "SG – id"
+                },
+                {
+                    "value": "sg/pt-BR",
+                    "label": "SG – pt-BR"
+                },
+                {
+                    "value": "sg/ro",
+                    "label": "SG – ro"
+                },
+                {
+                    "value": "sg/vi",
+                    "label": "SG – vi"
+                },
+                {
+                    "value": "sg/zh-Hans",
+                    "label": "SG – zh-Hans"
+                },
+                {
+                    "value": "th/el",
+                    "label": "TH – el"
+                },
+                {
+                    "value": "th/en",
+                    "label": "TH – en"
+                },
+                {
+                    "value": "th/es",
+                    "label": "TH – es"
+                },
+                {
+                    "value": "th/fr",
+                    "label": "TH – fr"
+                },
+                {
+                    "value": "th/hu",
+                    "label": "TH – hu"
+                },
+                {
+                    "value": "th/id",
+                    "label": "TH – id"
+                },
+                {
+                    "value": "th/pt-BR",
+                    "label": "TH – pt-BR"
+                },
+                {
+                    "value": "th/ro",
+                    "label": "TH – ro"
+                },
+                {
+                    "value": "th/vi",
+                    "label": "TH – vi"
+                },
+                {
+                    "value": "th/zh-Hans",
+                    "label": "TH – zh-Hans"
+                },
+                {
+                    "value": "tr/tr-TR",
+                    "label": "TR – tr-TR"
+                },
+                {
+                    "value": "ua/el",
+                    "label": "UA – el"
+                },
+                {
+                    "value": "ua/en",
+                    "label": "UA – en"
+                },
+                {
+                    "value": "ua/es",
+                    "label": "UA – es"
+                },
+                {
+                    "value": "ua/fr",
+                    "label": "UA – fr"
+                },
+                {
+                    "value": "ua/hu",
+                    "label": "UA – hu"
+                },
+                {
+                    "value": "ua/id",
+                    "label": "UA – id"
+                },
+                {
+                    "value": "ua/pt-BR",
+                    "label": "UA – pt-BR"
+                },
+                {
+                    "value": "ua/ro",
+                    "label": "UA – ro"
+                },
+                {
+                    "value": "ua/vi",
+                    "label": "UA – vi"
+                },
+                {
+                    "value": "ua/zh-Hans",
+                    "label": "UA – zh-Hans"
+                },
+                {
+                    "value": "us/en-US",
+                    "label": "US – en-US"
+                },
+                {
+                    "value": "uy/el",
+                    "label": "UY – el"
+                },
+                {
+                    "value": "uy/en",
+                    "label": "UY – en"
+                },
+                {
+                    "value": "uy/es",
+                    "label": "UY – es"
+                },
+                {
+                    "value": "uy/fr",
+                    "label": "UY – fr"
+                },
+                {
+                    "value": "uy/hu",
+                    "label": "UY – hu"
+                },
+                {
+                    "value": "uy/id",
+                    "label": "UY – id"
+                },
+                {
+                    "value": "uy/pt-BR",
+                    "label": "UY – pt-BR"
+                },
+                {
+                    "value": "uy/ro",
+                    "label": "UY – ro"
+                },
+                {
+                    "value": "uy/vi",
+                    "label": "UY – vi"
+                },
+                {
+                    "value": "uy/zh-Hans",
+                    "label": "UY – zh-Hans"
+                },
+                {
+                    "value": "vn/el",
+                    "label": "VN – el"
+                },
+                {
+                    "value": "vn/en",
+                    "label": "VN – en"
+                },
+                {
+                    "value": "vn/es",
+                    "label": "VN – es"
+                },
+                {
+                    "value": "vn/fr",
+                    "label": "VN – fr"
+                },
+                {
+                    "value": "vn/hu",
+                    "label": "VN – hu"
+                },
+                {
+                    "value": "vn/id",
+                    "label": "VN – id"
+                },
+                {
+                    "value": "vn/pt-BR",
+                    "label": "VN – pt-BR"
+                },
+                {
+                    "value": "vn/ro",
+                    "label": "VN – ro"
+                },
+                {
+                    "value": "vn/vi",
+                    "label": "VN – vi"
+                },
+                {
+                    "value": "vn/zh-Hans",
+                    "label": "VN – zh-Hans"
+                },
+                {
+                    "value": "za/el",
+                    "label": "ZA – el"
+                },
+                {
+                    "value": "za/en",
+                    "label": "ZA – en"
+                },
+                {
+                    "value": "za/es",
+                    "label": "ZA – es"
+                },
+                {
+                    "value": "za/fr",
+                    "label": "ZA – fr"
+                },
+                {
+                    "value": "za/hu",
+                    "label": "ZA – hu"
+                },
+                {
+                    "value": "za/id",
+                    "label": "ZA – id"
+                },
+                {
+                    "value": "za/pt-BR",
+                    "label": "ZA – pt-BR"
+                },
+                {
+                    "value": "za/ro",
+                    "label": "ZA – ro"
+                },
+                {
+                    "value": "za/vi",
+                    "label": "ZA – vi"
+                },
+                {
+                    "value": "za/zh-Hans",
+                    "label": "ZA – zh-Hans"
+                }
+            ],
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "areasHeader": {
+            "type": "header",
+            "text": "Data to read",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "live": {
+            "type": "checkbox",
+            "label": "Live cooking state",
+            "help": "Comes from Cookidoo's push messages. Needs a Thermomix TM6 or TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "shoppingList": {
+            "type": "checkbox",
+            "label": "Shopping list",
+            "newLine": true,
+            "xs": 12,
+            "sm": 6,
+            "md": 3,
+            "lg": 3,
+            "xl": 3
+        },
+        "calendar": {
+            "type": "checkbox",
+            "label": "Week plan",
+            "xs": 12,
+            "sm": 6,
+            "md": 3,
+            "lg": 3,
+            "xl": 3
+        },
+        "recipes": {
+            "type": "checkbox",
+            "label": "My recipes",
+            "xs": 12,
+            "sm": 6,
+            "md": 3,
+            "lg": 3,
+            "xl": 3
+        },
+        "collections": {
+            "type": "checkbox",
+            "label": "Collections",
+            "xs": 12,
+            "sm": 6,
+            "md": 3,
+            "lg": 3,
+            "xl": 3
+        },
+        "pollMinutes": {
+            "type": "number",
+            "label": "Update interval (minutes)",
+            "help": "Whole number from 1 to 60. The live cooking state arrives on its own.",
+            "min": 1,
+            "max": 60,
+            "step": 1,
+            "validator": "Number.isInteger(data.pollMinutes) && data.pollMinutes >= 1 && data.pollMinutes <= 60",
+            "validatorNoSaveOnError": true,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "weeksAhead": {
+            "type": "number",
+            "label": "Following weeks in the week plan",
+            "help": "Whole number from 0 to 4. With 0, only the current week is read.",
+            "min": 0,
+            "max": 4,
+            "step": 1,
+            "validator": "Number.isInteger(data.weeksAhead) && data.weeksAhead >= 0 && data.weeksAhead <= 4",
+            "validatorNoSaveOnError": true,
+            "disabled": "!data.calendar",
+            "xs": 12,
+            "sm": 12,
+            "md": 6,
+            "lg": 4,
+            "xl": 4
+        },
+        "diagnosticsHeader": {
+            "type": "header",
+            "text": "Diagnostics",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "diagnosticsHint": {
+            "type": "staticText",
+            "text": "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; recipe names in the cooking messages remain. Look through the file before you post it.",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "diagnostics": {
+            "type": "sendTo",
+            "command": "diagnostics",
+            "label": "Create diagnostics file",
+            "variant": "outlined",
+            "showProcess": true,
+            "timeout": 20000,
+            "newLine": true,
             "xs": 12,
             "sm": 12,
             "md": 6,
