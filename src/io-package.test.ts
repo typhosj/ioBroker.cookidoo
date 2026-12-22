@@ -2,9 +2,9 @@ import { strict as assert } from 'node:assert';
 import { common, encryptedNative, native, protectedNative } from '../io-package.json';
 
 describe('io-package.json', () => {
-    it('keeps the password encrypted and protected', () => {
+    it('keeps the password encrypted, and the email address protected as well', () => {
         assert.deepEqual(encryptedNative, ['password']);
-        assert.deepEqual(protectedNative, ['password']);
+        assert.deepEqual(protectedNative, ['email', 'password']);
     });
 
     it('declares the native defaults', () => {

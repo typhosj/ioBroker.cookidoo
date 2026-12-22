@@ -79,7 +79,7 @@
         ]
     },
     "encryptedNative": ["password"],
-    "protectedNative": ["password"],
+    "protectedNative": ["email", "password"],
     "native": {
         "email": "",
         "password": "",
