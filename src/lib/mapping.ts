@@ -99,7 +99,8 @@ interface Shopping {
 }
 
 function quantity(value: unknown): number | null {
-    return isRecord(value) ? (num(value.value) ?? num(value.from)) : null;
+    // The live service sends 0 for "some", e.g. water without an amount.
+    return isRecord(value) ? num(value.value) || num(value.from) || null : null;
 }
 
 /**

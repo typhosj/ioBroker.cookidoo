@@ -16,6 +16,7 @@ const PUSH = process.env.COOKIDOO_MOCK_PUSH !== 'off';
 const CIAM = 'https://ciam.prod.cookidoo.vorwerk-digital.com';
 const ORIGIN = 'https://cookidoo.de';
 const IOT = 'https://iot-api.production-eu.cookidoo.vorwerk-digital.com';
+const RMI = 'https://de.tmmobile.vorwerk-digital.com';
 const LOGIN_PAGE = 'https://eu.login.vorwerk.com/ciam/login';
 const COPY_ID = '01KAAAAAAAAAAAAAAAAAAAAAAA';
 const LIST_ID = '01KBBBBBBBBBBBBBBBBBBBBBBB';
@@ -128,7 +129,7 @@ function route(url, method, body, authorization) {
         }
     }
 
-    if (url.origin !== ORIGIN && url.origin !== IOT) {
+    if (![ORIGIN, IOT, RMI].includes(url.origin)) {
         return undefined;
     }
     const p = url.pathname;
@@ -142,8 +143,8 @@ function route(url, method, body, authorization) {
     }
     switch (`${method} ${href}`) {
         case `GET ${ORIGIN}/.well-known/mobile-home`:
-            return reply(200, { _links: { 'tmde2:rmi-config': { href: `${IOT}/` } } });
-        case `GET ${IOT}/`:
+            return reply(200, { _links: { 'tmde2:rmi-config': { href: `${RMI}/` } } });
+        case `GET ${RMI}/`:
             return reply(200, {
                 _links: {
                     'rmi:devices': { href: `${IOT}/devices{?page}` },

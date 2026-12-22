@@ -231,11 +231,26 @@ describe('api', () => {
         expect(normalizeHref('/x/{toString}/{__proto__}', 'x/{language}')).to.equal(undefined);
     });
 
+    it('follows the rmi-config link to the host the live service uses', async () => {
+        const config = 'https://de.tmmobile.vorwerk-digital.com/rmi';
+        const { api, requests } = setup(req => {
+            if (req.url.endsWith('/.well-known/mobile-home')) {
+                return { body: { _links: { 'tmde2:rmi-config': { href: config } } } };
+            }
+            if (req.url === config) {
+                return rmiConfig();
+            }
+            return req.url.startsWith(`${IOT}/device`) ? { body: [] } : undefined;
+        });
+        expect(await api.monitoredDevices()).to.deep.equal([]);
+        expect(requests.find(r => r.url === config)?.headers.authorization).to.match(/^Bearer /);
+    });
+
     const badLinks = [
         'http://iot-api.production-eu.cookidoo.vorwerk-digital.com/SECRET',
         'https://evil.example/SECRET',
-        'https://evilcookidoo.vorwerk-digital.com/SECRET',
-        'https://cookidoo.vorwerk-digital.com.evil.example/SECRET',
+        'https://evilvorwerk-digital.com/SECRET',
+        'https://de.tmmobile.vorwerk-digital.com.evil.example/SECRET',
         'https://cookidoo.de@evil.example/SECRET',
         '/relative/SECRET',
         'https://[SECRET',

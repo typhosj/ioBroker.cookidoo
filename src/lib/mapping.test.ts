@@ -22,6 +22,24 @@ import {
 import { CookidooError } from './util';
 
 describe('mapping', () => {
+    it('treats the amount 0 as no amount', () => {
+        const parse = (quantity: unknown): ReturnType<typeof parseShopping> =>
+            parseShopping({
+                recipes: [
+                    {
+                        id: 'r1',
+                        title: 'Pasta',
+                        recipeIngredientGroups: [{ id: 'A', ingredientNotation: 'Wasser', isOwned: false, quantity }],
+                    },
+                ],
+                additionalItems: [],
+            });
+        expect(parse({ value: 0 }).items[0].quantity).to.equal(null);
+        expect(parse({ value: 0.5 }).items[0].quantity).to.equal(0.5);
+        expect(parse({ from: 0, to: 2 }).items[0].quantity).to.equal(null);
+        expect(shoppingValues(parse({ value: 0 })).text).to.equal('Wasser');
+    });
+
     it('reads recipe ingredients and additional items of the shopping list', () => {
         const s = parseShopping(fixture('shopping.json'));
         expect(s.items).to.have.length(6);

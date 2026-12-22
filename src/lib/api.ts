@@ -43,8 +43,8 @@ const CUSTOM_LIST_ACCEPT = 'application/vnd.vorwerk.organize.custom-list.mobile+
 const MANAGED_LIST_ACCEPT = 'application/vnd.vorwerk.organize.managed-list.mobile+json';
 const HAL_ACCEPT = 'application/vnd.vorwerk.tmde2.rhd.mobile.hal+json, application/hal+json';
 const RMI_API_VERSION = '2026-06-01';
-/** Besides the market's own origin, only Vorwerk's Cookidoo hosts get the bearer token. */
-const TOKEN_HOSTS = '.cookidoo.vorwerk-digital.com';
+/** Besides the market's own origin, only hosts of Vorwerk's own domain get the bearer token (seen live: de.tmmobile). */
+const TOKEN_HOSTS = '.vorwerk-digital.com';
 const RMI_RELS = ['rmi:devices', 'rmi:register-token', 'rmi:unregister'] as const;
 type RmiRel = (typeof RMI_RELS)[number];
 
@@ -506,7 +506,7 @@ export class Api {
     }
 
     /**
-     * Links from HAL answers are untrusted: the token only leaves for https Cookidoo hosts.
+     * Links from HAL answers are untrusted: the token only leaves for https hosts of Vorwerk.
      *
      * @param url the URL about to get the bearer token
      * @param rel name of the link, for the error text
