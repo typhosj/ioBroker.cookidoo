@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { finished } = require('node:stream/promises');
 const { expect } = require('chai');
 const { tests } = require('@iobroker/testing');
 
@@ -38,6 +39,12 @@ const SECRETS = [
     'FAKE-',
     // The appliance ID beyond the 12 characters used as object ID.
     'f361ac8d1ab97bfe',
+];
+
+/** Warnings of the two commands the tests let fail. */
+const PROVOKED_WARNINGS = [
+    'Command shoppingList.checkItem failed: not found',
+    'Command calendar.addRecipe failed: expects an object',
 ];
 
 function requests() {
@@ -122,6 +129,19 @@ tests.integration(path.join(__dirname, '..'), {
                     stdout.on('data', check);
                     check();
                 });
+            /**
+             * Stops the adapter and waits for the rest of its output. The harness removes all listeners of the
+             * process on `exit`, also one for `close`, so this listens to the streams `close` waits for.
+             */
+            const stopAdapter = async () => {
+                const { stdout, stderr } = harness.adapterProcess;
+                const signal = AbortSignal.timeout(15_000);
+                await Promise.all([
+                    harness.stopAdapter(),
+                    finished(stdout, { writable: false, signal }),
+                    finished(stderr, { writable: false, signal }),
+                ]);
+            };
             const ownObjects = async () => {
                 const { rows } = await harness.objects.getObjectListAsync({
                     startkey: 'cookidoo.0',
@@ -164,8 +184,13 @@ tests.integration(path.join(__dirname, '..'), {
 
             afterEach(expectKnownRequests);
 
-            after(() => {
+            after(async function () {
+                this.timeout(30_000);
                 try {
+                    // After a failure or with --grep it still runs; its last requests count as well.
+                    if (harness?.isAdapterRunning() && !harness.didAdapterStop()) {
+                        await stopAdapter();
+                    }
                     // Names the request also when it kept the adapter from starting.
                     expectKnownRequests();
                 } finally {
@@ -174,6 +199,10 @@ tests.integration(path.join(__dirname, '..'), {
             });
 
             it('logs in with the decrypted password and loads every area', async () => {
+                const { native } = await harness.objects.getObjectAsync('system.adapter.cookidoo.0');
+                expect(native.password, 'stored password').to.be.a('string').and.not.equal('');
+                // Compared without printing either value.
+                expect(native.password === NATIVE.password, 'password stored in plain text').to.equal(false);
                 expect(new URLSearchParams(sent('POST', '/login-srv/login')).get('password')).to.equal(NATIVE.password);
                 expect((await getState('shoppingList.text')).val).to.equal(
                     '200 g Zucker, 1 Stück Orangen, 130 g Zwiebel, Milch',
@@ -293,7 +322,7 @@ tests.integration(path.join(__dirname, '..'), {
                 await waitForLive();
                 const { stopTimeout } = (await harness.objects.getObjectAsync('system.adapter.cookidoo.0')).common;
                 const begin = Date.now();
-                await harness.stopAdapter();
+                await stopAdapter();
                 expect(Date.now() - begin, 'time to stop').to.be.below(stopTimeout);
                 expect(harness.adapterExit, 'exit code of a requested termination').to.equal(11);
                 await waitForValue('info.connection', false);
@@ -304,6 +333,8 @@ tests.integration(path.join(__dirname, '..'), {
                 // `alive` is the job of the controller, which the harness does not run.
                 harness._adapterExit = undefined;
                 await harness.states.setStateAsync('system.adapter.cookidoo.0.alive', { val: false, ack: true });
+                const { issued } = requests().find(r => r.issued);
+                expectKnownRequests();
                 fs.rmSync(LOG);
                 await harness.changeAdapterConfig('cookidoo', { native: { collections: false } });
                 await harness.startAdapterAndWait(false, { ...ADAPTER_ENV, COOKIDOO_MOCK_PUSH: 'off' });
@@ -315,7 +346,7 @@ tests.integration(path.join(__dirname, '..'), {
                 expect(requests().some(r => r.url?.endsWith('/login-srv/login'))).to.equal(false);
                 const [client, ...others] = requests().filter(r => r.fcm);
                 expect(others).to.deep.equal([]);
-                expect(client.fcm.keys.privateKey).to.equal('FAKE-PRIVATE-KEY');
+                expect(client.fcm).to.deep.equal(issued);
                 // Cooking of the earlier run, no push since.
                 await waitForValue(`${APPLIANCE}.status`, 'stale');
                 await waitForValue(`${APPLIANCE}.active`, false);
@@ -329,12 +360,13 @@ tests.integration(path.join(__dirname, '..'), {
                 await waitFor('session.fcmCredentials', state => state.val);
                 await waitForValue(`${APPLIANCE}.recipe`, 'Risotto alla milanese');
                 // Includes the messages of the stop.
-                await harness.stopAdapter();
+                await stopAdapter();
                 const logs = harness.getLogs();
                 expect(logs.filter(l => l.level === 'error')).to.deep.equal([]);
-                expect(logs.filter(l => l.level === 'warn' && !/Command \S+ failed: /.test(l.message))).to.deep.equal(
-                    [],
-                );
+                // Stack traces and console output. The adapter prints none, so nothing is allowed here.
+                expect(logs.filter(l => l.from === undefined)).to.deep.equal([]);
+                const warnings = logs.filter(l => l.level === 'warn' && !PROVOKED_WARNINGS.includes(l.message));
+                expect(warnings).to.deep.equal([]);
 
                 const ids = await harness.states.getKeys('cookidoo.0.*');
                 expect(ids).to.include('cookidoo.0.session.refreshToken');

@@ -215,11 +215,27 @@ class FakeReceiver {
     async registerIfNeeded() {
         if (!this.credentials) {
             const newCredentials = {
-                gcm: { androidId: '1234567890', securityToken: 'FAKE-GCM-TOKEN' },
-                fcm: { token: 'FAKE-FCM-TOKEN' },
+                gcm: {
+                    androidId: '1234567890',
+                    securityToken: 'FAKE-GCM-TOKEN',
+                    token: 'FAKE-GCM-REGISTRATION',
+                    appId: 'FAKE-APP-ID',
+                },
+                fcm: {
+                    token: 'FAKE-FCM-TOKEN',
+                    installation: {
+                        token: 'FAKE-INSTALLATION-TOKEN',
+                        createdAt: Date.now(),
+                        expiresIn: 604_800_000,
+                        refreshToken: 'FAKE-INSTALLATION-REFRESH',
+                        fid: 'FAKE-FID',
+                    },
+                },
                 keys: { privateKey: 'FAKE-PRIVATE-KEY', publicKey: 'FAKE-PUBLIC-KEY', authSecret: 'FAKE-AUTH-SECRET' },
-                config: { projectId: 'cookidoo-app', vapidKey: '' },
+                // The real class compares this as JSON text, with its defaults.
+                config: { bundleId: 'receiver.push.com', projectId: 'cookidoo-app', vapidKey: '' },
             };
+            record({ issued: newCredentials });
             // Like the real class: the event comes before the token changes.
             this.changed?.({ newCredentials });
             this.credentials = newCredentials;
