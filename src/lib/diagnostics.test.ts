@@ -117,6 +117,71 @@ describe('diagnostics', () => {
         expect(text).to.include('Hallo ').and.include('rmi:x-y');
     });
 
+    it('removes labelled secrets, long numbers and phone numbers', () => {
+        const bad: [unknown, string[]][] = [
+            [{ name: 'access_token', value: 'short1' }, ['short1']],
+            [{ key: 'access token', a: 1, b: 2, value: 'short1' }, ['short1']],
+            [{ id: ['token', 'abc123'] }, ['abc123']],
+            [['x', ['PIN', 4711]], ['4711']],
+            [
+                { androidId: 5, android_id: 'aid', phoneNumber: 'pn', pwd: 'p1', userPin: 4711, PIN: 4712, otp: 'o1' },
+                ['aid', 'pn', 'p1', '4711', '4712', 'o1'],
+            ],
+            [{ x: 4611686018427387000, y: 491701234567, z: -491701234567 }, ['46116', '4917']],
+            ['4611686018427387904', ['46116']],
+            ['id4611686018427387904', ['46116']],
+            ['Tel. +49 170 1234567', ['1234567']],
+            ['0170 1234567', ['1234567']],
+            ['030/1234567', ['1234567']],
+            ['{"password":"my secret pw","broken', ['secret', 'pw']],
+            ['["token", "abc123"', ['abc123']],
+            ['note: {"password":"my secret pw","broken', ['secret', 'pw"']],
+            ['Cookie: a=b; sid=xyz', ['a=b', 'xyz']],
+            ['Authorization: AidLogin 123:456', ['123', '456']],
+            ['AidLogin 123:456', ['123', '456']],
+            ['userPin=4711 otp: 4712', ['4711', '4712']],
+        ];
+        for (const [value, secrets] of bad) {
+            const out = JSON.stringify(sanitizePush({ data: value }));
+            for (const secret of secrets) {
+                expect(out, JSON.stringify(value)).to.not.include(secret);
+            }
+        }
+        expect(sanitizePush('Cookie: a=b; sid=xyz\nSchritt 2')).to.contain('Schritt 2');
+    });
+
+    it('keeps a normal cooking push unchanged', () => {
+        const data = {
+            deviceId: '22e920b2d618',
+            state: 'RUNNING',
+            step: 5,
+            stepTotal: 9,
+            shopping: true,
+            pinned: false,
+            PINNED: 1,
+            hotplate: 'on',
+            topping: 'Spinach, pineapple',
+            leadingText: 'Risotto alla milanese',
+            trailingText: '5/9',
+            primaryInfo: '98°C',
+            temperature: 98.6,
+            weight: 1500,
+            completedDate: '2026-12-21T18:42:00Z',
+            staleDate: '2026-12-21T19:42:00.000000000+01:00',
+            finishAt: 1766342520,
+            dismissAt: 1766342520000,
+            seconds: '1766342520',
+            millis: '1766342520000',
+            day: 20261221,
+            printed: '01-02-2026 18:30',
+            recipeId: 'r123456',
+            cookingActivityId: 'a1b2c3',
+            messageTitle: 'Fertig',
+            messageBody: 'Guten Appetit! {1} "Pinienkerne" streuen.',
+        };
+        expect(sanitizePush({ data })).to.deep.equal({ data });
+    });
+
     it('keeps recipe names, long words and dates readable', () => {
         const data = {
             leadingText: 'Erdbeer-Rhabarber-Streuselkuchen-Auflauf',

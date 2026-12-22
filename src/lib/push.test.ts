@@ -16,9 +16,9 @@ import {
 import { CookidooError } from './util';
 
 const CREDS = {
-    gcm: { androidId: '1' },
+    gcm: { androidId: '1', securityToken: '2' },
     fcm: { token: 'FCM-1' },
-    keys: { privateKey: 'k' },
+    keys: { privateKey: 'k', authSecret: 's' },
     config: { projectId: 'cookidoo-app' },
 };
 
@@ -145,6 +145,14 @@ describe('push', () => {
             { ...CREDS, fcm: { token: '' } },
             { ...CREDS, gcm: { androidId: 'x' } },
             { ...CREDS, keys: null },
+            { ...CREDS, config: undefined },
+            ...['', undefined, 5].flatMap(bad => [
+                { ...CREDS, gcm: { ...CREDS.gcm, androidId: bad } },
+                { ...CREDS, gcm: { ...CREDS.gcm, securityToken: bad } },
+                { ...CREDS, fcm: { token: bad } },
+                { ...CREDS, keys: { ...CREDS.keys, privateKey: bad } },
+                { ...CREDS, keys: { ...CREDS.keys, authSecret: bad } },
+            ]),
         ]) {
             expect(isCredentials(bad), JSON.stringify(bad)).to.equal(false);
         }
@@ -229,6 +237,22 @@ describe('push', () => {
         expect(channel.registered).to.equal(false);
         expect(clients[0].destroyed).to.equal(true);
         expect(log.at(-1)).to.equal('connected false');
+    });
+
+    it('goes on when the adapter fails to handle a message or to save the credentials', async () => {
+        const fail = (): never => {
+            throw new Error('SECRET');
+        };
+        const failAsync = (): Promise<void> => Promise.reject(new Error('SECRET'));
+        for (const failing of [fail, failAsync]) {
+            const { channel, clients, debug } = setup({ onMessage: failing, saveCredentials: failing });
+            await channel.start(undefined);
+            expect(channel.registered).to.equal(true);
+            clients[0].send({ data: { deviceId: 'abc' } }, 'P1');
+            await flush();
+            expect(debug).to.have.length(2);
+            expect(debug.join()).to.contain('credentials').and.contain('message').and.not.contain('SECRET');
+        }
     });
 
     it('stops while connect() never resolves, with one client and nothing emitted afterwards', async () => {
@@ -322,6 +346,8 @@ describe('push with the real client class', () => {
         keys: { privateKey: 'k', publicKey: 'p', authSecret: 's' },
         config: { bundleId: 'receiver.push.com', projectId: FIREBASE.projectId, vapidKey: '' },
     };
+    // MCS version, login response tag, length, id = "1"
+    const LOGIN = Buffer.from([41, 3, 3, 10, 1, 49]);
     const realSocket = tls.TLSSocket;
     const realFetch = globalThis.fetch;
     let unhandled: unknown[] = [];
@@ -374,9 +400,8 @@ describe('push with the real client class', () => {
             await advance(i + 1);
         }
         expect(channel.registered).to.equal(false);
-        // MCS version, login response tag, length, id = "1"
         FakeSocket.all[3].emit('connect');
-        FakeSocket.all[3].emit('data', Buffer.from([41, 3, 3, 10, 1, 49]));
+        FakeSocket.all[3].emit('data', LOGIN);
         await start;
         expect(channel.registered).to.equal(true);
         expect(log.at(-1)).to.equal('register FCM-REAL');
@@ -409,6 +434,24 @@ describe('push with the real client class', () => {
         expect((await start).message).to.contain('503');
         expect(channel.registered).to.equal(false);
         expect(log.at(-1)).to.equal('connected false');
+        expect(unhandled).to.deep.equal([]);
+    });
+
+    it('becomes unregistered when a reconnect after the login gets HTTP errors', async () => {
+        const { channel, log } = setup({ factory: defaultFactory });
+        const start = channel.start(STORED);
+        await flush();
+        FakeSocket.all[0].emit('connect');
+        FakeSocket.all[0].emit('data', LOGIN);
+        await start;
+        expect(channel.registered).to.equal(true);
+        answer = () => Promise.resolve(new Response('', { status: 503 }));
+        FakeSocket.all[0].emit('close');
+        await advance(40);
+        expect(channel.registered).to.equal(false);
+        expect(log.slice(-2)).to.deep.equal(['connected false', 'connected false']);
+        await advance(60);
+        expect(FakeSocket.all).to.have.length(1);
         expect(unhandled).to.deep.equal([]);
     });
 

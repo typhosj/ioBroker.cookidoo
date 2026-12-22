@@ -43,8 +43,11 @@ export function decodePush(message: unknown): Record<string, unknown> | undefine
     return undefined;
 }
 
+const isText = (v: unknown): boolean => typeof v === 'string' && v !== '';
+
 /**
- * True for credentials in the shape the push-receiver library stores.
+ * True for credentials in the shape the push-receiver library stores, with every field it needs to
+ * log in and to decrypt. Anything else leads to a new registration.
  *
  * @param v untrusted value
  */
@@ -54,10 +57,12 @@ export function isCredentials(v: unknown): v is { fcm: { token: string } } {
         isRecord(v.gcm) &&
         typeof v.gcm.androidId === 'string' &&
         /^\d+$/.test(v.gcm.androidId) &&
+        isText(v.gcm.securityToken) &&
         isRecord(v.fcm) &&
-        typeof v.fcm.token === 'string' &&
-        v.fcm.token !== '' &&
+        isText(v.fcm.token) &&
         isRecord(v.keys) &&
+        isText(v.keys.privateKey) &&
+        isText(v.keys.authSecret) &&
         isRecord(v.config)
     );
 }
@@ -84,6 +89,8 @@ export type PushFactory = (credentials: unknown, onFailed: (error: unknown) => v
 /**
  * The real client. The library reconnects through its own `connect` and `destroy` properties and
  * leaves their rejections unhandled, on which js-controller stops the adapter; both are wrapped here.
+ * Known limit: the library prints warnings and errors to the console, among them the answer to a refused
+ * registration and a refresh URL with the installation ID. It only offers a switch for debug output.
  *
  * @param credentials stored credentials, or anything else for a new registration
  * @param onFailed called when a reconnect of the library failed for good
@@ -241,7 +248,7 @@ export class PushChannel {
             if (this.client !== client || !isCredentials(newCredentials)) {
                 return;
             }
-            this.deps.saveCredentials(JSON.stringify(newCredentials));
+            this.handOver('save the push credentials', () => this.deps.saveCredentials(JSON.stringify(newCredentials)));
             if (this.isRegistered) {
                 // `client.fcmToken` still holds the old token here. A refusal is logged in `register`.
                 this.register(client, newCredentials.fcm.token).catch(() => undefined);
@@ -252,7 +259,9 @@ export class PushChannel {
                 return;
             }
             this.seen = [...this.seen, persistentId].slice(-SEEN_MAX);
-            this.deps.onMessage(isRecord(message) ? message.data : undefined, decodePush(message));
+            this.handOver('handle a push message', () =>
+                this.deps.onMessage(isRecord(message) ? message.data : undefined, decodePush(message)),
+            );
         });
         for (const [event, connected] of [
             ['ON_CONNECT', true],
@@ -263,6 +272,23 @@ export class PushChannel {
                     this.deps.onConnected(connected);
                 }
             });
+        }
+    }
+
+    /**
+     * Calls the adapter. The library would print an exception to the console, and a rejection would be
+     * unhandled. Only the error class is logged, as the message may quote the payload.
+     *
+     * @param what action for the log
+     * @param call the call, possibly asynchronous
+     */
+    private handOver(what: string, call: () => unknown): void {
+        const report = (e: unknown): void =>
+            this.deps.log.debug(`Failed to ${what}: ${e instanceof Error ? e.name : typeof e}`);
+        try {
+            Promise.resolve(call()).catch(report);
+        } catch (e) {
+            report(e);
         }
     }
 

@@ -1,15 +1,27 @@
 import { applianceId } from './live';
 import { isRecord } from './util';
 
-const SENSITIVE = 'token|passw|secret|mail|auth|user|credential|cookie|session|account|private|jwt|api_?key';
-const SENSITIVE_KEY = new RegExp(SENSITIVE, 'i');
-/** `token=abc`, `"authorId":"x"` and the like inside a text, also with escaped quotes. */
-const SENSITIVE_PAIR = new RegExp(`(?:${SENSITIVE})[\\w-]{0,20}[\\\\"']{0,8}\\s{0,3}[=:]\\s{0,3}\\S+`, 'gi');
-const BEARER = /\b(?:bearer|basic)\s{1,3}\S+/gi;
+const LONG_WORD =
+    /token|pwd|pass(?:w|c|phrase)|secret|mail|auth|user|credential|cookie|session|account|private|jwt|api[ _-]?key|android[ _-]?id|phone/i;
+/** Only as a word of its own or of a camelCase name: "userPin", but not "pinned", "topping" or "hotplate". */
+const SHORT_WORD =
+    /(?:(?<![A-Za-z])(?:pin|otp|sid|Pin|Otp|Sid|PIN|OTP|SID)|(?<=[a-z\d])(?:Pin|Otp|Sid|PIN|OTP|SID))(?![a-z]|[A-Z]{2})/;
+/** The value after a sensitive word: `token=abc`, `"authorId":"x"`, also with escaped quotes. */
+const PAIR_VALUE = /[\w-]{0,20}[\\"']{0,8}\s{0,3}[=:]\s{0,3}(?:\\{0,8}"[^"\n]*|'[^'\n]*|\S+)/;
+const LONG_PAIR = new RegExp(`(?:${LONG_WORD.source})${PAIR_VALUE.source}`, 'gi');
+const SHORT_PAIR = new RegExp(SHORT_WORD.source + PAIR_VALUE.source, 'g');
+/** These headers hold several values, so the rest of the line goes. */
+const HEADER = /(?:cookie|authorization)[\w-]{0,20}[\\"']{0,8}\s{0,3}[=:].*/gi;
+const BEARER = /\b(?:bearer|basic|aidlogin)\s{1,3}\S+/gi;
+/** Numbers of nine and more digits, except the digits after a decimal point. */
+const LONG_NUMBER = /(?<!\d\.?)\d{9,}/g;
+const PHONE = /(?<![\w.:])(?:\+\d[\d ()/-]{6,20}\d|0[1-9]\d{1,4}[ /-]?\d[\d -]{4,20})/g;
 const EMAIL = /[^\s@]{1,64}(?:@|%40)[^\s@]{1,255}/g;
 /** Tokens, UUIDs, full appliance IDs, links. */
 const OPAQUE = /[\w\-:.+/=~%]{32,}/g;
 const DATE = /^\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:?\d\d)$/;
+/** Keys whose value may name what another entry holds. */
+const LABEL_KEY = /^(?:name|key|field|label|header|param|parameter|property|attribute)$/i;
 const REDACTED = '(removed)';
 
 const MAX_DEPTH = 8;
@@ -21,6 +33,34 @@ const MAX_PUSH = 10_000;
 const MAX_LIST = 20_000;
 
 /**
+ * True for a key or text with a word that announces a secret or personal data.
+ *
+ * @param text key or text
+ */
+function isSensitive(text: string): boolean {
+    return LONG_WORD.test(text) || SHORT_WORD.test(text);
+}
+
+/**
+ * True for a value that names a secret next to it, such as `{ name: 'access_token', value: … }`.
+ *
+ * @param v untrusted value
+ */
+function isLabel(v: unknown): boolean {
+    return typeof v === 'string' && v.length <= 40 && /^\s*\S+(?: \S+)?\s*$/.test(v) && isSensitive(v);
+}
+
+/**
+ * True for epoch seconds or milliseconds of the years 2020 to 2039.
+ * Known limit: a phone number or ID in one of these two ranges is taken for a time.
+ *
+ * @param n number
+ */
+function isEpoch(n: number): boolean {
+    return [n, n / 1000].some(seconds => seconds >= 1_577_836_800 && seconds < 2_208_988_800);
+}
+
+/**
  * A text without emails, tokens and IDs, cut to `MAX_STRING`.
  *
  * @param text untrusted text
@@ -28,9 +68,13 @@ const MAX_LIST = 20_000;
 function scrub(text: string): string {
     return text
         .replace(EMAIL, REDACTED)
+        .replace(HEADER, REDACTED)
         .replace(BEARER, REDACTED)
-        .replace(SENSITIVE_PAIR, REDACTED)
+        .replace(LONG_PAIR, REDACTED)
+        .replace(SHORT_PAIR, REDACTED)
         .replace(OPAQUE, run => (DATE.test(run) || (run.length < 64 && !/\d/.test(run)) ? run : REDACTED))
+        .replace(LONG_NUMBER, digits => (isEpoch(Number(digits)) ? digits : REDACTED))
+        .replace(PHONE, REDACTED)
         .slice(0, MAX_STRING);
 }
 
@@ -75,12 +119,19 @@ export function sanitizePush(v: unknown, depth = 0): unknown {
         return '…';
     }
     if (Array.isArray(v)) {
+        if (v.some(isLabel)) {
+            return REDACTED;
+        }
         return v.slice(0, MAX_ENTRIES).map(x => sanitizePush(x, depth + 1));
     }
     if (isRecord(v)) {
+        const entries = Object.entries(v);
+        if (entries.some(([k, value]) => (entries.length <= 3 || LABEL_KEY.test(k)) && isLabel(value))) {
+            return REDACTED;
+        }
         return Object.fromEntries(
-            Object.entries(v)
-                .filter(([k]) => !SENSITIVE_KEY.test(k))
+            entries
+                .filter(([k]) => !isSensitive(k))
                 .map(([k, value]) => [
                     scrub(k),
                     k === 'deviceId' ? (applianceId(value) ?? REDACTED) : sanitizePush(value, depth + 1),
@@ -92,10 +143,16 @@ export function sanitizePush(v: unknown, depth = 0): unknown {
             try {
                 return sanitizePush(JSON.parse(v) as unknown, depth + 1);
             } catch {
-                // plain text that starts like JSON
+                // Cut or broken JSON: where a secret ends is unclear.
+                if (isSensitive(v)) {
+                    return REDACTED;
+                }
             }
         }
         return scrub(v);
+    }
+    if (typeof v === 'number' && Math.abs(v) >= 1e8 && !isEpoch(v)) {
+        return REDACTED;
     }
     return v;
 }
