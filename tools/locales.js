@@ -41,6 +41,8 @@ if (config.items && config.items.locale) {
     config.items.locale.options = locales.map(l => ({
         value: `${l.country}/${l.language}`,
         label: `${l.country.toUpperCase()} – ${l.language}`,
+        // Codes, not text: without this, admin and RepoChecker (E5612) look for a translation.
+        noTranslation: true,
     }));
     const keys = config.items.locale.options.map(o => `'${o.value}'`).join(',');
     config.items.locale.validator = `[${keys}].includes(data.locale)`;

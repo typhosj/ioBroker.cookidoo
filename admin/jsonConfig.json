@@ -57,1495 +57,1868 @@
             "options": [
                 {
                     "value": "ae/el",
-                    "label": "AE – el"
+                    "label": "AE – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "ae/en",
-                    "label": "AE – en"
+                    "label": "AE – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "ae/es",
-                    "label": "AE – es"
+                    "label": "AE – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "ae/fr",
-                    "label": "AE – fr"
+                    "label": "AE – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "ae/hu",
-                    "label": "AE – hu"
+                    "label": "AE – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "ae/id",
-                    "label": "AE – id"
+                    "label": "AE – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "ae/pt-BR",
-                    "label": "AE – pt-BR"
+                    "label": "AE – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "ae/ro",
-                    "label": "AE – ro"
+                    "label": "AE – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "ae/vi",
-                    "label": "AE – vi"
+                    "label": "AE – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "ae/zh-Hans",
-                    "label": "AE – zh-Hans"
+                    "label": "AE – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "ar/el",
-                    "label": "AR – el"
+                    "label": "AR – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "ar/en",
-                    "label": "AR – en"
+                    "label": "AR – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "ar/es",
-                    "label": "AR – es"
+                    "label": "AR – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "ar/fr",
-                    "label": "AR – fr"
+                    "label": "AR – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "ar/hu",
-                    "label": "AR – hu"
+                    "label": "AR – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "ar/id",
-                    "label": "AR – id"
+                    "label": "AR – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "ar/pt-BR",
-                    "label": "AR – pt-BR"
+                    "label": "AR – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "ar/ro",
-                    "label": "AR – ro"
+                    "label": "AR – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "ar/vi",
-                    "label": "AR – vi"
+                    "label": "AR – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "ar/zh-Hans",
-                    "label": "AR – zh-Hans"
+                    "label": "AR – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "at/de-AT",
-                    "label": "AT – de-AT"
+                    "label": "AT – de-AT",
+                    "noTranslation": true
                 },
                 {
                     "value": "au/en-AU",
-                    "label": "AU – en-AU"
+                    "label": "AU – en-AU",
+                    "noTranslation": true
                 },
                 {
                     "value": "be/de-BE",
-                    "label": "BE – de-BE"
+                    "label": "BE – de-BE",
+                    "noTranslation": true
                 },
                 {
                     "value": "be/en",
-                    "label": "BE – en"
+                    "label": "BE – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "be/fr-BE",
-                    "label": "BE – fr-BE"
+                    "label": "BE – fr-BE",
+                    "noTranslation": true
                 },
                 {
                     "value": "be/nl-BE",
-                    "label": "BE – nl-BE"
+                    "label": "BE – nl-BE",
+                    "noTranslation": true
                 },
                 {
                     "value": "bn/el",
-                    "label": "BN – el"
+                    "label": "BN – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "bn/en",
-                    "label": "BN – en"
+                    "label": "BN – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "bn/es",
-                    "label": "BN – es"
+                    "label": "BN – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "bn/fr",
-                    "label": "BN – fr"
+                    "label": "BN – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "bn/hu",
-                    "label": "BN – hu"
+                    "label": "BN – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "bn/id",
-                    "label": "BN – id"
+                    "label": "BN – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "bn/pt-BR",
-                    "label": "BN – pt-BR"
+                    "label": "BN – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "bn/ro",
-                    "label": "BN – ro"
+                    "label": "BN – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "bn/vi",
-                    "label": "BN – vi"
+                    "label": "BN – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "bn/zh-Hans",
-                    "label": "BN – zh-Hans"
+                    "label": "BN – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "br/el",
-                    "label": "BR – el"
+                    "label": "BR – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "br/en",
-                    "label": "BR – en"
+                    "label": "BR – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "br/es",
-                    "label": "BR – es"
+                    "label": "BR – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "br/fr",
-                    "label": "BR – fr"
+                    "label": "BR – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "br/hu",
-                    "label": "BR – hu"
+                    "label": "BR – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "br/id",
-                    "label": "BR – id"
+                    "label": "BR – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "br/pt-BR",
-                    "label": "BR – pt-BR"
+                    "label": "BR – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "br/ro",
-                    "label": "BR – ro"
+                    "label": "BR – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "br/vi",
-                    "label": "BR – vi"
+                    "label": "BR – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "br/zh-Hans",
-                    "label": "BR – zh-Hans"
+                    "label": "BR – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "ca/en-CA",
-                    "label": "CA – en-CA"
+                    "label": "CA – en-CA",
+                    "noTranslation": true
                 },
                 {
                     "value": "ca/fr-CA",
-                    "label": "CA – fr-CA"
+                    "label": "CA – fr-CA",
+                    "noTranslation": true
                 },
                 {
                     "value": "ch/de-CH",
-                    "label": "CH – de-CH"
+                    "label": "CH – de-CH",
+                    "noTranslation": true
                 },
                 {
                     "value": "ch/en",
-                    "label": "CH – en"
+                    "label": "CH – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "ch/fr-CH",
-                    "label": "CH – fr-CH"
+                    "label": "CH – fr-CH",
+                    "noTranslation": true
                 },
                 {
                     "value": "ch/it-CH",
-                    "label": "CH – it-CH"
+                    "label": "CH – it-CH",
+                    "noTranslation": true
                 },
                 {
                     "value": "cl/el",
-                    "label": "CL – el"
+                    "label": "CL – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "cl/en",
-                    "label": "CL – en"
+                    "label": "CL – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "cl/es",
-                    "label": "CL – es"
+                    "label": "CL – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "cl/fr",
-                    "label": "CL – fr"
+                    "label": "CL – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "cl/hu",
-                    "label": "CL – hu"
+                    "label": "CL – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "cl/id",
-                    "label": "CL – id"
+                    "label": "CL – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "cl/pt-BR",
-                    "label": "CL – pt-BR"
+                    "label": "CL – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "cl/ro",
-                    "label": "CL – ro"
+                    "label": "CL – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "cl/vi",
-                    "label": "CL – vi"
+                    "label": "CL – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "cl/zh-Hans",
-                    "label": "CL – zh-Hans"
+                    "label": "CL – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "co/el",
-                    "label": "CO – el"
+                    "label": "CO – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "co/en",
-                    "label": "CO – en"
+                    "label": "CO – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "co/es",
-                    "label": "CO – es"
+                    "label": "CO – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "co/fr",
-                    "label": "CO – fr"
+                    "label": "CO – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "co/hu",
-                    "label": "CO – hu"
+                    "label": "CO – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "co/id",
-                    "label": "CO – id"
+                    "label": "CO – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "co/pt-BR",
-                    "label": "CO – pt-BR"
+                    "label": "CO – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "co/ro",
-                    "label": "CO – ro"
+                    "label": "CO – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "co/vi",
-                    "label": "CO – vi"
+                    "label": "CO – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "co/zh-Hans",
-                    "label": "CO – zh-Hans"
+                    "label": "CO – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "cy/el",
-                    "label": "CY – el"
+                    "label": "CY – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "cy/en",
-                    "label": "CY – en"
+                    "label": "CY – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "cy/es",
-                    "label": "CY – es"
+                    "label": "CY – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "cy/fr",
-                    "label": "CY – fr"
+                    "label": "CY – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "cy/hu",
-                    "label": "CY – hu"
+                    "label": "CY – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "cy/id",
-                    "label": "CY – id"
+                    "label": "CY – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "cy/pt-BR",
-                    "label": "CY – pt-BR"
+                    "label": "CY – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "cy/ro",
-                    "label": "CY – ro"
+                    "label": "CY – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "cy/vi",
-                    "label": "CY – vi"
+                    "label": "CY – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "cy/zh-Hans",
-                    "label": "CY – zh-Hans"
+                    "label": "CY – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "cz/cs",
-                    "label": "CZ – cs"
+                    "label": "CZ – cs",
+                    "noTranslation": true
                 },
                 {
                     "value": "de/de-DE",
-                    "label": "DE – de-DE"
+                    "label": "DE – de-DE",
+                    "noTranslation": true
                 },
                 {
                     "value": "dk/el",
-                    "label": "DK – el"
+                    "label": "DK – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "dk/en",
-                    "label": "DK – en"
+                    "label": "DK – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "dk/es",
-                    "label": "DK – es"
+                    "label": "DK – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "dk/fr",
-                    "label": "DK – fr"
+                    "label": "DK – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "dk/hu",
-                    "label": "DK – hu"
+                    "label": "DK – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "dk/id",
-                    "label": "DK – id"
+                    "label": "DK – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "dk/pt-BR",
-                    "label": "DK – pt-BR"
+                    "label": "DK – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "dk/ro",
-                    "label": "DK – ro"
+                    "label": "DK – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "dk/vi",
-                    "label": "DK – vi"
+                    "label": "DK – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "dk/zh-Hans",
-                    "label": "DK – zh-Hans"
+                    "label": "DK – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "ee/el",
-                    "label": "EE – el"
+                    "label": "EE – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "ee/en",
-                    "label": "EE – en"
+                    "label": "EE – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "ee/es",
-                    "label": "EE – es"
+                    "label": "EE – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "ee/fr",
-                    "label": "EE – fr"
+                    "label": "EE – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "ee/hu",
-                    "label": "EE – hu"
+                    "label": "EE – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "ee/id",
-                    "label": "EE – id"
+                    "label": "EE – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "ee/pt-BR",
-                    "label": "EE – pt-BR"
+                    "label": "EE – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "ee/ro",
-                    "label": "EE – ro"
+                    "label": "EE – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "ee/vi",
-                    "label": "EE – vi"
+                    "label": "EE – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "ee/zh-Hans",
-                    "label": "EE – zh-Hans"
+                    "label": "EE – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "es/es-ES",
-                    "label": "ES – es-ES"
+                    "label": "ES – es-ES",
+                    "noTranslation": true
                 },
                 {
                     "value": "fr/fr-FR",
-                    "label": "FR – fr-FR"
+                    "label": "FR – fr-FR",
+                    "noTranslation": true
                 },
                 {
                     "value": "gb/en-GB",
-                    "label": "GB – en-GB"
+                    "label": "GB – en-GB",
+                    "noTranslation": true
                 },
                 {
                     "value": "gr/el",
-                    "label": "GR – el"
+                    "label": "GR – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "gr/en",
-                    "label": "GR – en"
+                    "label": "GR – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "gr/es",
-                    "label": "GR – es"
+                    "label": "GR – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "gr/fr",
-                    "label": "GR – fr"
+                    "label": "GR – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "gr/hu",
-                    "label": "GR – hu"
+                    "label": "GR – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "gr/id",
-                    "label": "GR – id"
+                    "label": "GR – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "gr/pt-BR",
-                    "label": "GR – pt-BR"
+                    "label": "GR – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "gr/ro",
-                    "label": "GR – ro"
+                    "label": "GR – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "gr/vi",
-                    "label": "GR – vi"
+                    "label": "GR – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "gr/zh-Hans",
-                    "label": "GR – zh-Hans"
+                    "label": "GR – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "gt/el",
-                    "label": "GT – el"
+                    "label": "GT – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "gt/en",
-                    "label": "GT – en"
+                    "label": "GT – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "gt/es",
-                    "label": "GT – es"
+                    "label": "GT – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "gt/fr",
-                    "label": "GT – fr"
+                    "label": "GT – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "gt/hu",
-                    "label": "GT – hu"
+                    "label": "GT – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "gt/id",
-                    "label": "GT – id"
+                    "label": "GT – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "gt/pt-BR",
-                    "label": "GT – pt-BR"
+                    "label": "GT – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "gt/ro",
-                    "label": "GT – ro"
+                    "label": "GT – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "gt/vi",
-                    "label": "GT – vi"
+                    "label": "GT – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "gt/zh-Hans",
-                    "label": "GT – zh-Hans"
+                    "label": "GT – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "hu/el",
-                    "label": "HU – el"
+                    "label": "HU – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "hu/en",
-                    "label": "HU – en"
+                    "label": "HU – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "hu/es",
-                    "label": "HU – es"
+                    "label": "HU – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "hu/fr",
-                    "label": "HU – fr"
+                    "label": "HU – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "hu/hu",
-                    "label": "HU – hu"
+                    "label": "HU – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "hu/id",
-                    "label": "HU – id"
+                    "label": "HU – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "hu/pt-BR",
-                    "label": "HU – pt-BR"
+                    "label": "HU – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "hu/ro",
-                    "label": "HU – ro"
+                    "label": "HU – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "hu/vi",
-                    "label": "HU – vi"
+                    "label": "HU – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "hu/zh-Hans",
-                    "label": "HU – zh-Hans"
+                    "label": "HU – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "id/el",
-                    "label": "ID – el"
+                    "label": "ID – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "id/en",
-                    "label": "ID – en"
+                    "label": "ID – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "id/es",
-                    "label": "ID – es"
+                    "label": "ID – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "id/fr",
-                    "label": "ID – fr"
+                    "label": "ID – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "id/hu",
-                    "label": "ID – hu"
+                    "label": "ID – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "id/id",
-                    "label": "ID – id"
+                    "label": "ID – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "id/pt-BR",
-                    "label": "ID – pt-BR"
+                    "label": "ID – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "id/ro",
-                    "label": "ID – ro"
+                    "label": "ID – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "id/vi",
-                    "label": "ID – vi"
+                    "label": "ID – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "id/zh-Hans",
-                    "label": "ID – zh-Hans"
+                    "label": "ID – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "ie/en-GB",
-                    "label": "IE – en-GB"
+                    "label": "IE – en-GB",
+                    "noTranslation": true
                 },
                 {
                     "value": "il/el",
-                    "label": "IL – el"
+                    "label": "IL – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "il/en",
-                    "label": "IL – en"
+                    "label": "IL – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "il/es",
-                    "label": "IL – es"
+                    "label": "IL – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "il/fr",
-                    "label": "IL – fr"
+                    "label": "IL – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "il/hu",
-                    "label": "IL – hu"
+                    "label": "IL – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "il/id",
-                    "label": "IL – id"
+                    "label": "IL – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "il/pt-BR",
-                    "label": "IL – pt-BR"
+                    "label": "IL – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "il/ro",
-                    "label": "IL – ro"
+                    "label": "IL – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "il/vi",
-                    "label": "IL – vi"
+                    "label": "IL – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "il/zh-Hans",
-                    "label": "IL – zh-Hans"
+                    "label": "IL – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "is/el",
-                    "label": "IS – el"
+                    "label": "IS – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "is/en",
-                    "label": "IS – en"
+                    "label": "IS – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "is/es",
-                    "label": "IS – es"
+                    "label": "IS – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "is/fr",
-                    "label": "IS – fr"
+                    "label": "IS – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "is/hu",
-                    "label": "IS – hu"
+                    "label": "IS – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "is/id",
-                    "label": "IS – id"
+                    "label": "IS – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "is/pt-BR",
-                    "label": "IS – pt-BR"
+                    "label": "IS – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "is/ro",
-                    "label": "IS – ro"
+                    "label": "IS – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "is/vi",
-                    "label": "IS – vi"
+                    "label": "IS – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "is/zh-Hans",
-                    "label": "IS – zh-Hans"
+                    "label": "IS – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "it/it-IT",
-                    "label": "IT – it-IT"
+                    "label": "IT – it-IT",
+                    "noTranslation": true
                 },
                 {
                     "value": "kw/el",
-                    "label": "KW – el"
+                    "label": "KW – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "kw/en",
-                    "label": "KW – en"
+                    "label": "KW – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "kw/es",
-                    "label": "KW – es"
+                    "label": "KW – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "kw/fr",
-                    "label": "KW – fr"
+                    "label": "KW – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "kw/hu",
-                    "label": "KW – hu"
+                    "label": "KW – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "kw/id",
-                    "label": "KW – id"
+                    "label": "KW – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "kw/pt-BR",
-                    "label": "KW – pt-BR"
+                    "label": "KW – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "kw/ro",
-                    "label": "KW – ro"
+                    "label": "KW – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "kw/vi",
-                    "label": "KW – vi"
+                    "label": "KW – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "kw/zh-Hans",
-                    "label": "KW – zh-Hans"
+                    "label": "KW – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "lt/el",
-                    "label": "LT – el"
+                    "label": "LT – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "lt/en",
-                    "label": "LT – en"
+                    "label": "LT – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "lt/es",
-                    "label": "LT – es"
+                    "label": "LT – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "lt/fr",
-                    "label": "LT – fr"
+                    "label": "LT – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "lt/hu",
-                    "label": "LT – hu"
+                    "label": "LT – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "lt/id",
-                    "label": "LT – id"
+                    "label": "LT – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "lt/pt-BR",
-                    "label": "LT – pt-BR"
+                    "label": "LT – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "lt/ro",
-                    "label": "LT – ro"
+                    "label": "LT – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "lt/vi",
-                    "label": "LT – vi"
+                    "label": "LT – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "lt/zh-Hans",
-                    "label": "LT – zh-Hans"
+                    "label": "LT – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "lu/de-BE",
-                    "label": "LU – de-BE"
+                    "label": "LU – de-BE",
+                    "noTranslation": true
                 },
                 {
                     "value": "lu/en",
-                    "label": "LU – en"
+                    "label": "LU – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "lu/fr-BE",
-                    "label": "LU – fr-BE"
+                    "label": "LU – fr-BE",
+                    "noTranslation": true
                 },
                 {
                     "value": "lu/nl-BE",
-                    "label": "LU – nl-BE"
+                    "label": "LU – nl-BE",
+                    "noTranslation": true
                 },
                 {
                     "value": "ma/el",
-                    "label": "MA – el"
+                    "label": "MA – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "ma/en",
-                    "label": "MA – en"
+                    "label": "MA – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "ma/es",
-                    "label": "MA – es"
+                    "label": "MA – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "ma/fr",
-                    "label": "MA – fr"
+                    "label": "MA – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "ma/hu",
-                    "label": "MA – hu"
+                    "label": "MA – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "ma/id",
-                    "label": "MA – id"
+                    "label": "MA – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "ma/pt-BR",
-                    "label": "MA – pt-BR"
+                    "label": "MA – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "ma/ro",
-                    "label": "MA – ro"
+                    "label": "MA – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "ma/vi",
-                    "label": "MA – vi"
+                    "label": "MA – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "ma/zh-Hans",
-                    "label": "MA – zh-Hans"
+                    "label": "MA – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "mt/el",
-                    "label": "MT – el"
+                    "label": "MT – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "mt/en",
-                    "label": "MT – en"
+                    "label": "MT – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "mt/es",
-                    "label": "MT – es"
+                    "label": "MT – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "mt/fr",
-                    "label": "MT – fr"
+                    "label": "MT – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "mt/hu",
-                    "label": "MT – hu"
+                    "label": "MT – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "mt/id",
-                    "label": "MT – id"
+                    "label": "MT – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "mt/pt-BR",
-                    "label": "MT – pt-BR"
+                    "label": "MT – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "mt/ro",
-                    "label": "MT – ro"
+                    "label": "MT – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "mt/vi",
-                    "label": "MT – vi"
+                    "label": "MT – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "mt/zh-Hans",
-                    "label": "MT – zh-Hans"
+                    "label": "MT – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "mx/es-MX",
-                    "label": "MX – es-MX"
+                    "label": "MX – es-MX",
+                    "noTranslation": true
                 },
                 {
                     "value": "my/el",
-                    "label": "MY – el"
+                    "label": "MY – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "my/en",
-                    "label": "MY – en"
+                    "label": "MY – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "my/es",
-                    "label": "MY – es"
+                    "label": "MY – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "my/fr",
-                    "label": "MY – fr"
+                    "label": "MY – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "my/hu",
-                    "label": "MY – hu"
+                    "label": "MY – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "my/id",
-                    "label": "MY – id"
+                    "label": "MY – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "my/pt-BR",
-                    "label": "MY – pt-BR"
+                    "label": "MY – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "my/ro",
-                    "label": "MY – ro"
+                    "label": "MY – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "my/vi",
-                    "label": "MY – vi"
+                    "label": "MY – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "my/zh-Hans",
-                    "label": "MY – zh-Hans"
+                    "label": "MY – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "nl/de-BE",
-                    "label": "NL – de-BE"
+                    "label": "NL – de-BE",
+                    "noTranslation": true
                 },
                 {
                     "value": "nl/en",
-                    "label": "NL – en"
+                    "label": "NL – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "nl/fr-BE",
-                    "label": "NL – fr-BE"
+                    "label": "NL – fr-BE",
+                    "noTranslation": true
                 },
                 {
                     "value": "nl/nl-BE",
-                    "label": "NL – nl-BE"
+                    "label": "NL – nl-BE",
+                    "noTranslation": true
                 },
                 {
                     "value": "no/el",
-                    "label": "NO – el"
+                    "label": "NO – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "no/en",
-                    "label": "NO – en"
+                    "label": "NO – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "no/es",
-                    "label": "NO – es"
+                    "label": "NO – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "no/fr",
-                    "label": "NO – fr"
+                    "label": "NO – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "no/hu",
-                    "label": "NO – hu"
+                    "label": "NO – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "no/id",
-                    "label": "NO – id"
+                    "label": "NO – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "no/pt-BR",
-                    "label": "NO – pt-BR"
+                    "label": "NO – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "no/ro",
-                    "label": "NO – ro"
+                    "label": "NO – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "no/vi",
-                    "label": "NO – vi"
+                    "label": "NO – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "no/zh-Hans",
-                    "label": "NO – zh-Hans"
+                    "label": "NO – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "nz/en-AU",
-                    "label": "NZ – en-AU"
+                    "label": "NZ – en-AU",
+                    "noTranslation": true
                 },
                 {
                     "value": "pa/el",
-                    "label": "PA – el"
+                    "label": "PA – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "pa/en",
-                    "label": "PA – en"
+                    "label": "PA – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "pa/es",
-                    "label": "PA – es"
+                    "label": "PA – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "pa/fr",
-                    "label": "PA – fr"
+                    "label": "PA – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "pa/hu",
-                    "label": "PA – hu"
+                    "label": "PA – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "pa/id",
-                    "label": "PA – id"
+                    "label": "PA – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "pa/pt-BR",
-                    "label": "PA – pt-BR"
+                    "label": "PA – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "pa/ro",
-                    "label": "PA – ro"
+                    "label": "PA – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "pa/vi",
-                    "label": "PA – vi"
+                    "label": "PA – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "pa/zh-Hans",
-                    "label": "PA – zh-Hans"
+                    "label": "PA – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "pe/el",
-                    "label": "PE – el"
+                    "label": "PE – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "pe/en",
-                    "label": "PE – en"
+                    "label": "PE – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "pe/es",
-                    "label": "PE – es"
+                    "label": "PE – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "pe/fr",
-                    "label": "PE – fr"
+                    "label": "PE – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "pe/hu",
-                    "label": "PE – hu"
+                    "label": "PE – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "pe/id",
-                    "label": "PE – id"
+                    "label": "PE – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "pe/pt-BR",
-                    "label": "PE – pt-BR"
+                    "label": "PE – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "pe/ro",
-                    "label": "PE – ro"
+                    "label": "PE – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "pe/vi",
-                    "label": "PE – vi"
+                    "label": "PE – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "pe/zh-Hans",
-                    "label": "PE – zh-Hans"
+                    "label": "PE – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "ph/el",
-                    "label": "PH – el"
+                    "label": "PH – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "ph/en",
-                    "label": "PH – en"
+                    "label": "PH – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "ph/es",
-                    "label": "PH – es"
+                    "label": "PH – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "ph/fr",
-                    "label": "PH – fr"
+                    "label": "PH – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "ph/hu",
-                    "label": "PH – hu"
+                    "label": "PH – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "ph/id",
-                    "label": "PH – id"
+                    "label": "PH – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "ph/pt-BR",
-                    "label": "PH – pt-BR"
+                    "label": "PH – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "ph/ro",
-                    "label": "PH – ro"
+                    "label": "PH – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "ph/vi",
-                    "label": "PH – vi"
+                    "label": "PH – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "ph/zh-Hans",
-                    "label": "PH – zh-Hans"
+                    "label": "PH – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "pl/pl",
-                    "label": "PL – pl"
+                    "label": "PL – pl",
+                    "noTranslation": true
                 },
                 {
                     "value": "pt/pt-PT",
-                    "label": "PT – pt-PT"
+                    "label": "PT – pt-PT",
+                    "noTranslation": true
                 },
                 {
                     "value": "py/el",
-                    "label": "PY – el"
+                    "label": "PY – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "py/en",
-                    "label": "PY – en"
+                    "label": "PY – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "py/es",
-                    "label": "PY – es"
+                    "label": "PY – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "py/fr",
-                    "label": "PY – fr"
+                    "label": "PY – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "py/hu",
-                    "label": "PY – hu"
+                    "label": "PY – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "py/id",
-                    "label": "PY – id"
+                    "label": "PY – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "py/pt-BR",
-                    "label": "PY – pt-BR"
+                    "label": "PY – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "py/ro",
-                    "label": "PY – ro"
+                    "label": "PY – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "py/vi",
-                    "label": "PY – vi"
+                    "label": "PY – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "py/zh-Hans",
-                    "label": "PY – zh-Hans"
+                    "label": "PY – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "ro/el",
-                    "label": "RO – el"
+                    "label": "RO – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "ro/en",
-                    "label": "RO – en"
+                    "label": "RO – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "ro/es",
-                    "label": "RO – es"
+                    "label": "RO – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "ro/fr",
-                    "label": "RO – fr"
+                    "label": "RO – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "ro/hu",
-                    "label": "RO – hu"
+                    "label": "RO – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "ro/id",
-                    "label": "RO – id"
+                    "label": "RO – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "ro/pt-BR",
-                    "label": "RO – pt-BR"
+                    "label": "RO – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "ro/ro",
-                    "label": "RO – ro"
+                    "label": "RO – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "ro/vi",
-                    "label": "RO – vi"
+                    "label": "RO – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "ro/zh-Hans",
-                    "label": "RO – zh-Hans"
+                    "label": "RO – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "sa/el",
-                    "label": "SA – el"
+                    "label": "SA – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "sa/en",
-                    "label": "SA – en"
+                    "label": "SA – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "sa/es",
-                    "label": "SA – es"
+                    "label": "SA – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "sa/fr",
-                    "label": "SA – fr"
+                    "label": "SA – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "sa/hu",
-                    "label": "SA – hu"
+                    "label": "SA – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "sa/id",
-                    "label": "SA – id"
+                    "label": "SA – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "sa/pt-BR",
-                    "label": "SA – pt-BR"
+                    "label": "SA – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "sa/ro",
-                    "label": "SA – ro"
+                    "label": "SA – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "sa/vi",
-                    "label": "SA – vi"
+                    "label": "SA – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "sa/zh-Hans",
-                    "label": "SA – zh-Hans"
+                    "label": "SA – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "se/el",
-                    "label": "SE – el"
+                    "label": "SE – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "se/en",
-                    "label": "SE – en"
+                    "label": "SE – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "se/es",
-                    "label": "SE – es"
+                    "label": "SE – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "se/fr",
-                    "label": "SE – fr"
+                    "label": "SE – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "se/hu",
-                    "label": "SE – hu"
+                    "label": "SE – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "se/id",
-                    "label": "SE – id"
+                    "label": "SE – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "se/pt-BR",
-                    "label": "SE – pt-BR"
+                    "label": "SE – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "se/ro",
-                    "label": "SE – ro"
+                    "label": "SE – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "se/vi",
-                    "label": "SE – vi"
+                    "label": "SE – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "se/zh-Hans",
-                    "label": "SE – zh-Hans"
+                    "label": "SE – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "sg/el",
-                    "label": "SG – el"
+                    "label": "SG – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "sg/en",
-                    "label": "SG – en"
+                    "label": "SG – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "sg/es",
-                    "label": "SG – es"
+                    "label": "SG – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "sg/fr",
-                    "label": "SG – fr"
+                    "label": "SG – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "sg/hu",
-                    "label": "SG – hu"
+                    "label": "SG – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "sg/id",
-                    "label": "SG – id"
+                    "label": "SG – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "sg/pt-BR",
-                    "label": "SG – pt-BR"
+                    "label": "SG – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "sg/ro",
-                    "label": "SG – ro"
+                    "label": "SG – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "sg/vi",
-                    "label": "SG – vi"
+                    "label": "SG – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "sg/zh-Hans",
-                    "label": "SG – zh-Hans"
+                    "label": "SG – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "th/el",
-                    "label": "TH – el"
+                    "label": "TH – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "th/en",
-                    "label": "TH – en"
+                    "label": "TH – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "th/es",
-                    "label": "TH – es"
+                    "label": "TH – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "th/fr",
-                    "label": "TH – fr"
+                    "label": "TH – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "th/hu",
-                    "label": "TH – hu"
+                    "label": "TH – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "th/id",
-                    "label": "TH – id"
+                    "label": "TH – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "th/pt-BR",
-                    "label": "TH – pt-BR"
+                    "label": "TH – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "th/ro",
-                    "label": "TH – ro"
+                    "label": "TH – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "th/vi",
-                    "label": "TH – vi"
+                    "label": "TH – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "th/zh-Hans",
-                    "label": "TH – zh-Hans"
+                    "label": "TH – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "tr/tr-TR",
-                    "label": "TR – tr-TR"
+                    "label": "TR – tr-TR",
+                    "noTranslation": true
                 },
                 {
                     "value": "ua/el",
-                    "label": "UA – el"
+                    "label": "UA – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "ua/en",
-                    "label": "UA – en"
+                    "label": "UA – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "ua/es",
-                    "label": "UA – es"
+                    "label": "UA – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "ua/fr",
-                    "label": "UA – fr"
+                    "label": "UA – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "ua/hu",
-                    "label": "UA – hu"
+                    "label": "UA – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "ua/id",
-                    "label": "UA – id"
+                    "label": "UA – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "ua/pt-BR",
-                    "label": "UA – pt-BR"
+                    "label": "UA – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "ua/ro",
-                    "label": "UA – ro"
+                    "label": "UA – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "ua/vi",
-                    "label": "UA – vi"
+                    "label": "UA – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "ua/zh-Hans",
-                    "label": "UA – zh-Hans"
+                    "label": "UA – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "us/en-US",
-                    "label": "US – en-US"
+                    "label": "US – en-US",
+                    "noTranslation": true
                 },
                 {
                     "value": "uy/el",
-                    "label": "UY – el"
+                    "label": "UY – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "uy/en",
-                    "label": "UY – en"
+                    "label": "UY – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "uy/es",
-                    "label": "UY – es"
+                    "label": "UY – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "uy/fr",
-                    "label": "UY – fr"
+                    "label": "UY – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "uy/hu",
-                    "label": "UY – hu"
+                    "label": "UY – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "uy/id",
-                    "label": "UY – id"
+                    "label": "UY – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "uy/pt-BR",
-                    "label": "UY – pt-BR"
+                    "label": "UY – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "uy/ro",
-                    "label": "UY – ro"
+                    "label": "UY – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "uy/vi",
-                    "label": "UY – vi"
+                    "label": "UY – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "uy/zh-Hans",
-                    "label": "UY – zh-Hans"
+                    "label": "UY – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "vn/el",
-                    "label": "VN – el"
+                    "label": "VN – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "vn/en",
-                    "label": "VN – en"
+                    "label": "VN – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "vn/es",
-                    "label": "VN – es"
+                    "label": "VN – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "vn/fr",
-                    "label": "VN – fr"
+                    "label": "VN – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "vn/hu",
-                    "label": "VN – hu"
+                    "label": "VN – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "vn/id",
-                    "label": "VN – id"
+                    "label": "VN – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "vn/pt-BR",
-                    "label": "VN – pt-BR"
+                    "label": "VN – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "vn/ro",
-                    "label": "VN – ro"
+                    "label": "VN – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "vn/vi",
-                    "label": "VN – vi"
+                    "label": "VN – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "vn/zh-Hans",
-                    "label": "VN – zh-Hans"
+                    "label": "VN – zh-Hans",
+                    "noTranslation": true
                 },
                 {
                     "value": "za/el",
-                    "label": "ZA – el"
+                    "label": "ZA – el",
+                    "noTranslation": true
                 },
                 {
                     "value": "za/en",
-                    "label": "ZA – en"
+                    "label": "ZA – en",
+                    "noTranslation": true
                 },
                 {
                     "value": "za/es",
-                    "label": "ZA – es"
+                    "label": "ZA – es",
+                    "noTranslation": true
                 },
                 {
                     "value": "za/fr",
-                    "label": "ZA – fr"
+                    "label": "ZA – fr",
+                    "noTranslation": true
                 },
                 {
                     "value": "za/hu",
-                    "label": "ZA – hu"
+                    "label": "ZA – hu",
+                    "noTranslation": true
                 },
                 {
                     "value": "za/id",
-                    "label": "ZA – id"
+                    "label": "ZA – id",
+                    "noTranslation": true
                 },
                 {
                     "value": "za/pt-BR",
-                    "label": "ZA – pt-BR"
+                    "label": "ZA – pt-BR",
+                    "noTranslation": true
                 },
                 {
                     "value": "za/ro",
-                    "label": "ZA – ro"
+                    "label": "ZA – ro",
+                    "noTranslation": true
                 },
                 {
                     "value": "za/vi",
-                    "label": "ZA – vi"
+                    "label": "ZA – vi",
+                    "noTranslation": true
                 },
                 {
                     "value": "za/zh-Hans",
-                    "label": "ZA – zh-Hans"
+                    "label": "ZA – zh-Hans",
+                    "noTranslation": true
                 }
             ],
             "xs": 12,

@@ -49,6 +49,11 @@ describe('jsonConfig', () => {
         expect(values.filter(locale => valid({ locale }) !== true)).to.deep.equal([]);
     });
 
+    it('marks the locale labels as codes that need no translation', () => {
+        const options = items.locale.options as Item[];
+        expect(options.filter(option => option.noTranslation !== true)).to.deep.equal([]);
+    });
+
     it('bounds the numbers like the runtime', () => {
         expect(items.pollMinutes).to.include({ min: POLL_MIN, max: POLL_MAX });
         expect(items.weeksAhead).to.include({ min: 0, max: WEEKS_MAX });
