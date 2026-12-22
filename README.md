@@ -2,7 +2,11 @@
 
 # ioBroker.cookidoo
 
-Connects a [Vorwerk Cookidoo](https://cookidoo.de) account to ioBroker.
+[![NPM version](https://img.shields.io/npm/v/iobroker.cookidoo.svg)](https://www.npmjs.com/package/iobroker.cookidoo)
+[![Downloads](https://img.shields.io/npm/dm/iobroker.cookidoo.svg)](https://www.npmjs.com/package/iobroker.cookidoo)
+![Test and Release](https://github.com/typhosj/ioBroker.cookidoo/workflows/Test%20and%20Release/badge.svg)
+
+Connects a [Vorwerk Cookidoo](https://cookidoo.de) account to ioBroker: shopping list, week plan, your own recipes, collections, and the live cooking state of a Thermomix TM7 (and probably TM6).
 
 ## Disclaimer
 
@@ -14,6 +18,136 @@ Connects a [Vorwerk Cookidoo](https://cookidoo.de) account to ioBroker.
 - The live cooking state is for information only. Do not rely on it for safety; the Thermomix still needs your supervision as described in its manual.
 - Please do not contact Vorwerk support about this adapter. Report problems in this repository's issues.
 
+## Requirements
+
+- A Cookidoo account with email address and password. Other login methods are not supported.
+- js-controller 6.0.11 or newer, admin 7.6.20 or newer, Node.js 22 or newer.
+- For the live cooking state: a TM7 or TM6 connected to the account with remote monitoring switched on, an active Cookidoo subscription, and outgoing TCP port 5228 open. The messages come through Google's push service (Firebase Cloud Messaging).
+
+## Live cooking state: testers wanted
+
+The live cooking state was built from the message format that other projects have documented, **without a running appliance**. It has not been tested with a real TM7 or TM6 yet, so values may be missing or wrong. If you own one, please create a [diagnostics file](#diagnostics) after cooking and attach it to an [issue](https://github.com/typhosj/ioBroker.cookidoo/issues), also when everything works.
+
+As far as known, Vorwerk sends a message when cooking starts, pauses or ends, when the appliance shows a message, and for steps of three minutes or longer. Shorter steps do not show up.
+
+## Settings
+
+| Setting | Meaning |
+| --- | --- |
+| Email, Password | Your Cookidoo login. The password is stored encrypted. |
+| Country and language | The Cookidoo site of your account, e.g. `DE – de-DE` for cookidoo.de. |
+| Live cooking state, Shopping list, Week plan, My recipes, Collections | What the adapter reads. Switching one off deletes its states. |
+| Update interval (minutes) | 1 to 60, default 10. Applies to the lists; the live cooking state arrives on its own. |
+| Following weeks in the week plan | 0 to 4, default 1. With 0, only the current week is read. |
+
+If Cookidoo rejects the email address or password, the adapter logs an error and stays idle until you change the settings or restart the instance. If Cookidoo cannot be reached, it tries again after 1, 2, 5 and then every 15 minutes.
+
+## States
+
+| State | Content |
+| --- | --- |
+| `info.connection` | Logged in and Cookidoo reachable |
+| `info.pushConnected` | Connected to the push service for the live cooking state |
+| `info.subscriptionActive`, `.subscriptionLevel`, `.subscriptionExpires` | Your Cookidoo subscription, read once a day |
+| `info.devices` | Models of your appliances, e.g. `TM7`, read once a day |
+| `appliances.<id>.status` | `idle`, `running`, `paused`, `done`, `acknowledged` or `stale` |
+| `appliances.<id>.active` | `true` while `status` is `running` or `paused` |
+| `appliances.<id>.recipe`, `.recipeId` | What is cooking |
+| `appliances.<id>.step`, `.stepNumber`, `.stepTotal` | Current step, e.g. `5/9`, `5` and `9` |
+| `appliances.<id>.finishAt` | End of the running step as a timestamp in milliseconds; the remaining time is `finishAt - Date.now()` |
+| `appliances.<id>.temperature`, `.targetTemperature` | Temperatures in °C |
+| `appliances.<id>.message`, `.messageTitle`, `.messageCriticality` | Message of the appliance |
+| `appliances.<id>.lastUpdate` | Time of the last live message |
+| `shoppingList.json` | All items |
+| `shoppingList.text` | Open items as text, separated by commas |
+| `shoppingList.count`, `.openCount` | Number of all items and of open items |
+| `shoppingList.recipes` | Recipes whose ingredients are on the list |
+| `calendar.today`, `.todayText` | Recipes planned for today, as JSON and as text |
+| `calendar.week` | Current week and the following weeks from the settings |
+| `recipes.json`, `.count` | My recipes |
+| `collections.custom`, `.managed` | Your own collections, and the Vorwerk collections you added |
+
+`<id>` is the first 12 characters of the appliance's remote monitoring ID. An appliance appears when Cookidoo lists it for remote monitoring or when its first message arrives.
+
+`status` becomes `stale`, and `active` becomes `false`, when an expected message did not arrive in time or when the adapter was restarted while something was cooking. The next message corrects it.
+
+The states below `session` hold the encrypted login and push registration. The adapter writes them; do not change them.
+
+### JSON formats
+
+- `shoppingList.json`: `[{id, name, quantity, unit, checked, kind, recipeId}]`. `kind` is `"ingredient"` (from a recipe) or `"additional"` (added by hand). `quantity`, `unit` and `recipeId` can be `null`.
+- `shoppingList.recipes`: `[{id, title, custom}]`. `custom` is `true` for one of your own recipes.
+- `calendar.today`: `{date, recipes: [{id, title, totalTime, custom}]}` with `date` as `YYYY-MM-DD`
+- `calendar.week`: an array of such days
+- `recipes.json`: `[{id, title, totalTime, servings, basedOn}]`. `basedOn` is the ID of the copied Cookidoo recipe or `null`.
+- `collections.custom` and `.managed`: `[{id, title, chapters: [{title, recipes: [{id, title}]}]}]`
+
+`totalTime` is in seconds. Times, servings and the title of an own recipe in the week plan are `null` when unknown.
+
+The JSON lists hold at most 500 entries, the text states `shoppingList.text` and `calendar.todayText` at most 2,000 characters. At most 20 pages of each kind of collection are read.
+
+## Commands
+
+Write the value with `ack: false`. On success the adapter confirms the value with `ack: true` and reads the changed area again. On failure the value stays unconfirmed and the log gives the reason. Commands run one after another; at most 20 can be running or waiting.
+
+| State | Value |
+| --- | --- |
+| `shoppingList.addItem` | Text of one item, 1 to 200 characters, e.g. `Milk` |
+| `shoppingList.checkItem`, `.uncheckItem` | Item ID or name |
+| `shoppingList.removeItem` | ID or name of an item added by hand |
+| `shoppingList.addRecipe`, `.removeRecipe` | Recipe |
+| `shoppingList.clear` | `true`; empties the whole list |
+| `calendar.addRecipe`, `.removeRecipe` | Recipe for today, or `{"recipe": "r907016", "date": "2026-12-24"}` |
+| `recipes.copy` | Cookidoo recipe to copy into My recipes |
+| `recipes.remove` | One of your own recipes |
+| `collections.create` | Title, 1 to 100 characters |
+| `collections.remove` | One of your own collections |
+| `collections.addRecipe`, `.removeRecipe` | `{"collection": "<ID of your collection>", "recipe": "r907016"}`; Cookidoo recipes only |
+| `collections.addManaged`, `.removeManaged` | Vorwerk collection, e.g. `col500561` |
+
+- **Recipe:** the ID of a Cookidoo recipe (`r907016`), the ID of one of your own recipes (26 characters, from `recipes.json`), or the `https` address of the recipe page on Cookidoo.
+- **Collection:** the ID from `collections.custom` or `.managed`, or the `https` address of its page on Cookidoo.
+- **Item name:** the whole name, in upper or lower case. If several items have the same name, use the ID from `shoppingList.json`. When ticking or unticking, the name is enough if only one of them still has to change.
+- **Date:** `YYYY-MM-DD`, from 30 days ago to 365 days ahead.
+
+### Commands with sendTo
+
+The same commands work in scripts with `sendTo` and an object as message:
+
+```js
+sendTo('cookidoo.0', 'shoppingList.addItem', { name: 'Milk' }, answer => log(JSON.stringify(answer)));
+sendTo('cookidoo.0', 'calendar.addRecipe', { recipe: 'r907016', date: '2026-12-24' }, answer => log(JSON.stringify(answer)));
+```
+
+The answer is `{ ok: true, id: '…' }` or `{ ok: false, error: 'not found' }`. `id` is the item, recipe or collection concerned and can be missing.
+
+| Command | Message |
+| --- | --- |
+| `shoppingList.addItem` | `{name}` |
+| `shoppingList.checkItem`, `.uncheckItem`, `.removeItem` | `{item}` |
+| `shoppingList.addRecipe`, `.removeRecipe`, `recipes.copy`, `recipes.remove` | `{recipe}` |
+| `shoppingList.clear` | `{}` |
+| `calendar.addRecipe`, `.removeRecipe` | `{recipe, date}`, `date` is optional |
+| `collections.create` | `{title}` |
+| `collections.remove`, `.addManaged`, `.removeManaged` | `{collection}` |
+| `collections.addRecipe`, `.removeRecipe` | `{collection, recipe}` |
+
+## Not supported
+
+TM5 and Cook-Key, starting or controlling the appliance, creating or editing recipe content, and the Cookidoo recipe search.
+
+## Diagnostics
+
+The button "Create diagnostics file" in the instance settings saves `diagnostics.json` in the files of the instance (Admin → Files → `cookidoo.0`). The instance must be running and must not have been refused by Cookidoo.
+
+The file contains:
+
+- the adapter version, the models of your appliances and the subscription level
+- the last 20 live messages since the adapter started, so create the file before you restart the instance
+- the structure of the subscription data and your lists: field names and value types, not the content
+
+Email addresses, passwords, tokens and long IDs are removed from the live messages; the appliance ID is shortened to 12 characters. Texts such as recipe names and appliance messages remain. Look through the file before you attach it to an issue, and delete it afterwards.
+
 ## Changelog
 
 <!--
@@ -23,7 +157,7 @@ Connects a [Vorwerk Cookidoo](https://cookidoo.de) account to ioBroker.
 
 ### **WORK IN PROGRESS**
 
-- (typhosj) Initial release
+- (typhosj) Initial release: shopping list, week plan, own recipes and collections with commands; live cooking state of the Thermomix TM7, not yet tested with an appliance
 
 ## License
 
