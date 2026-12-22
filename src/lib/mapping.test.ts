@@ -184,7 +184,7 @@ describe('mapping', () => {
             expires: Date.parse('2027-03-01T23:59:00Z'),
         });
         expect(parseSubscriptions([])).to.deep.equal({ active: false, level: null, expires: null });
-        expect(parseModels(['TM7', 'TM6', 7, 'bad model'])).to.deep.equal(['TM7', 'TM6']);
+        expect(parseModels(['TM7', 'TM9', 7, 'bad model'])).to.deep.equal(['TM7', 'TM9']);
         expect(parseMonitored([{ deviceId: 'abc' }, { other: 1 }, 'x'])).to.deep.equal(['abc']);
         expect(() => parseModels({})).to.throw(CookidooError);
         expect(() => parseMonitored({})).to.throw(CookidooError);

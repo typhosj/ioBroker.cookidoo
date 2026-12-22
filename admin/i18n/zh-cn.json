@@ -9,7 +9,7 @@
     "The Cookidoo site of the account, e.g. DE – de-DE for cookidoo.de": "该账户所属的 Cookidoo 网站，例如 cookidoo.de 对应 DE – de-DE",
     "Data to read": "要读取的数据",
     "Live cooking state": "实时烹饪状态",
-    "Comes from Cookidoo's push messages. Needs a Thermomix TM6 or TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.": "来自 Cookidoo 的推送消息。需要一台已连接到此账户并开启远程监控的 Thermomix TM6 或 TM7，以及有效的 Cookidoo 订阅。",
+    "Comes from Cookidoo's push messages. Needs a Thermomix TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.": "来自 Cookidoo 的推送消息。需要一台已连接到此账户并开启远程监控的 Thermomix TM7，以及有效的 Cookidoo 订阅。",
     "Shopping list": "购物清单",
     "Week plan": "周计划",
     "My recipes": "我的食谱",

@@ -6,13 +6,13 @@
 [![Downloads](https://img.shields.io/npm/dm/iobroker.cookidoo.svg)](https://www.npmjs.com/package/iobroker.cookidoo)
 ![Test and Release](https://github.com/typhosj/ioBroker.cookidoo/workflows/Test%20and%20Release/badge.svg)
 
-Connects a [Vorwerk Cookidoo](https://cookidoo.de) account to ioBroker: shopping list, week plan, your own recipes, collections, and the live cooking state of a Thermomix TM7 (and probably TM6).
+Connects a [Vorwerk Cookidoo](https://cookidoo.de) account to ioBroker: shopping list, week plan, your own recipes, collections, and the live cooking state of a Thermomix TM7. Only the live cooking state needs a TM7; everything else works with any Cookidoo account.
 
 ## Disclaimer
 
 **This adapter is an unofficial, private project. It is not affiliated with, endorsed, sponsored or supported by Vorwerk.**
 
-- Vorwerk, Thermomix, Cookidoo, TM6 and TM7 are trademarks of their respective owners. They are used here only to name the service and the appliances the adapter works with.
+- Vorwerk, Thermomix, Cookidoo and TM7 are trademarks of their respective owners. They are used here only to name the service and the appliances the adapter works with.
 - The adapter uses the undocumented interface of the Cookidoo app. Vorwerk can change or close it at any time without notice; the adapter then keeps the last values and reports the error. To Cookidoo it presents itself as the Cookidoo Android app, like the Home Assistant integrations do.
 - Using an unofficial client may not be covered by the Cookidoo terms of use. You use the adapter at your own risk.
 - The live cooking state is for information only. Do not rely on it for safety; the Thermomix still needs your supervision as described in its manual.
@@ -22,11 +22,11 @@ Connects a [Vorwerk Cookidoo](https://cookidoo.de) account to ioBroker: shopping
 
 - A Cookidoo account with email address and password. Other login methods are not supported.
 - js-controller 6.0.11 or newer, admin 7.6.20 or newer, Node.js 22 or newer.
-- For the live cooking state: a TM7 or TM6 connected to the account with remote monitoring switched on, an active Cookidoo subscription, and outgoing TCP port 5228 open. The messages come through Google's push service (Firebase Cloud Messaging).
+- For the live cooking state: a Thermomix TM7 connected to the account with remote monitoring switched on, an active Cookidoo subscription, and outgoing TCP port 5228 open. The messages come through Google's push service (Firebase Cloud Messaging).
 
 ## Live cooking state: testers wanted
 
-The live cooking state was built from the message format that other projects have documented, **without a running appliance**. It has not been tested with a real TM7 or TM6 yet, so values may be missing or wrong. If you own one, please create a [diagnostics file](#diagnostics) after cooking and attach it to an [issue](https://github.com/typhosj/ioBroker.cookidoo/issues), also when everything works.
+The live cooking state was built from the message format that other projects have documented, **without a running appliance**. It has not been tested with a real TM7 yet, so values may be missing or wrong. If you own one, please create a [diagnostics file](#diagnostics) after cooking and attach it to an [issue](https://github.com/typhosj/ioBroker.cookidoo/issues), also when everything works.
 
 As far as known, Vorwerk sends a message when cooking starts, pauses or ends, when the appliance shows a message, and for steps of three minutes or longer. Shorter steps do not show up.
 
@@ -142,7 +142,7 @@ The answer is `{ ok: true, id: '…' }` or `{ ok: false, error: 'not found' }`. 
 
 ## Not supported
 
-TM5 and Cook-Key, starting or controlling the appliance, creating or editing recipe content, and the Cookidoo recipe search.
+The live cooking state of models other than the TM7, starting or controlling the appliance, creating or editing recipe content, and the Cookidoo recipe search.
 
 ## Diagnostics
 

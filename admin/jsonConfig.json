@@ -1941,7 +1941,7 @@
         "live": {
             "type": "checkbox",
             "label": "Live cooking state",
-            "help": "Comes from Cookidoo's push messages. Needs a Thermomix TM6 or TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.",
+            "help": "Comes from Cookidoo's push messages. Needs a Thermomix TM7 connected to this account with remote monitoring switched on, and an active Cookidoo subscription.",
             "newLine": true,
             "xs": 12,
             "sm": 12,
