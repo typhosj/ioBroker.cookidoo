@@ -1,0 +1,16 @@
+{
+    "data": {
+        "deviceId": "22e920b2d6184cec6c854cd005d6aa8fb851d7e783478b50f361ac8d1ab97bfe",
+        "state": "RUNNING",
+        "leadingText": "Risotto alla milanese",
+        "trailingText": "5/9",
+        "completedDate": "2026-12-21T18:42:00Z",
+        "primaryInfo": "98°C",
+        "secondaryInfo": "100°C",
+        "staleDate": "2026-12-21T19:42:00Z",
+        "dismissalDate": "2026-12-21T21:42:00Z",
+        "recipeId": "r123456",
+        "recipeType": "VORWERK",
+        "cookingActivityId": "a1b2c3"
+    }
+}
