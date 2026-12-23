@@ -197,7 +197,7 @@ Email addresses, passwords, tokens and long IDs are removed from the live messag
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.2.1 (2026-12-23)
 
 - (typhosj) Switching off an area no longer deletes states with custom settings of another adapter, e.g. history. They are kept, and the log names them
 - (typhosj) Replaced the outdated setting `common.messagebox` with `common.supportedMessages`

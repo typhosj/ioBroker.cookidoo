@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "cookidoo",
-        "version": "0.2.0",
+        "version": "0.2.1",
         "news": {
+            "0.2.1": {
+                "en": "Switching off an area keeps states with custom settings of other adapters, e.g. history\nUpdated an outdated setting for messages to the adapter",
+                "de": "Beim Abschalten eines Bereichs bleiben Datenpunkte mit Einstellungen anderer Adapter (z. B. History) erhalten\nEine veraltete Einstellung für Nachrichten an den Adapter wurde ersetzt",
+                "ru": "При отключении раздела состояния с настройками других адаптеров (например, history) сохраняются\nЗаменена устаревшая настройка для сообщений адаптеру",
+                "pt": "Ao desativar uma área, os estados com configurações de outros adaptadores (por exemplo, history) são mantidos\nSubstituída uma configuração obsoleta para mensagens ao adaptador",
+                "nl": "Bij het uitschakelen van een onderdeel blijven datapunten met instellingen van andere adapters (bijv. history) behouden\nEen verouderde instelling voor berichten aan de adapter is vervangen",
+                "fr": "La désactivation d'une section conserve les états avec des réglages d'autres adaptateurs (par ex. history)\nUn réglage obsolète pour les messages à l'adaptateur a été remplacé",
+                "it": "Disattivando una sezione, gli stati con impostazioni di altri adattatori (ad es. history) vengono mantenuti\nSostituita un'impostazione obsoleta per i messaggi all'adattatore",
+                "es": "Al desactivar una sección se conservan los estados con ajustes de otros adaptadores (p. ej., history)\nSe ha sustituido un ajuste obsoleto para los mensajes al adaptador",
+                "pl": "Wyłączenie obszaru zachowuje stany z ustawieniami innych adapterów (np. history)\nZastąpiono przestarzałe ustawienie dotyczące wiadomości do adaptera",
+                "uk": "Під час вимкнення розділу стани з налаштуваннями інших адаптерів (наприклад, history) зберігаються\nЗамінено застаріле налаштування для повідомлень адаптеру",
+                "zh-cn": "关闭某个区域时，保留带有其他适配器（如 history）自定义设置的状态\n替换了用于向适配器发送消息的过时设置"
+            },
             "0.2.0": {
                 "en": "Recipe pictures in search results, week plan, own recipes and collections\nNew command for recipe details: times, servings, ingredients and page address\nNew command for recipe suggestions without a search",
                 "de": "Rezeptbilder in Suchergebnissen, Wochenplan, eigenen Rezepten und Kollektionen\nNeuer Befehl für Rezeptdetails: Zeiten, Portionen, Zutaten und Adresse der Seite\nNeuer Befehl für Rezeptvorschläge ohne Suche",
