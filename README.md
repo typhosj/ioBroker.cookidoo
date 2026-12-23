@@ -35,7 +35,7 @@ As far as known, Vorwerk sends a message when cooking starts, pauses or ends, wh
 | --- | --- |
 | Email, Password | Your Cookidoo login. The password is stored encrypted. |
 | Country and language | The Cookidoo site of your account, e.g. `DE – de-DE` for cookidoo.de. |
-| Live cooking state, Shopping list, Week plan, My recipes, Collections | What the adapter reads. Switching one off deletes its states. |
+| Live cooking state, Shopping list, Week plan, My recipes, Collections | What the adapter reads. Switching one off deletes its states, except those with custom settings of another adapter, e.g. history: they stay with their last values, and the log names them. |
 | Update interval (minutes) | 1 to 60, default 10. Applies to the lists; the live cooking state arrives on its own. |
 | Following weeks in the week plan | 0 to 4, default 1. With 0, only the current week is read. |
 
@@ -169,7 +169,7 @@ It answers `{ ok: true, recipe: {...} }` with:
 
 - `id`, `title`, `image`, and `url`, the address of the recipe page
 - `totalTime` and `activeTime` in seconds
-- `servings` and `servingsUnit`, e.g. `6` and `"Portionen"`; `servingsUnit` is `null` for one of your own recipes
+- `servings` and `servingsUnit`, e.g. `6` and `"portions"`; `servingsUnit` is `null` for one of your own recipes
 - `ingredients`: `[{title, items: [{name, quantity, quantityTo, unit, preparation, optional, alternative}]}]`, or `null` when there are none
 
 `quantityTo` is the upper end of a range such as 25–30 g. `alternative` is an ingredient that can be used instead, or `null`. For your own recipes, `name` holds the whole line including the amount. Everything unknown is `null`.
@@ -196,6 +196,11 @@ Email addresses, passwords, tokens and long IDs are removed from the live messag
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (typhosj) Switching off an area no longer deletes states with custom settings of another adapter, e.g. history. They are kept, and the log names them
+- (typhosj) Replaced the outdated setting `common.messagebox` with `common.supportedMessages`
 
 ### 0.2.0 (2026-12-23)
 

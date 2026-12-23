@@ -45,6 +45,8 @@ const SECRETS = [
 const PROVOKED_WARNINGS = [
     'Command shoppingList.checkItem failed: not found',
     'Command calendar.addRecipe failed: expects an object',
+    'calendar is switched off in the instance settings, but states with custom settings (e.g. history) were kept: ' +
+        'calendar.today. They are no longer updated; delete them by hand if you do not need them.',
 ];
 
 function requests() {
@@ -360,7 +362,10 @@ tests.integration(path.join(__dirname, '..'), {
                 const { issued } = requests().find(r => r.issued);
                 expectKnownRequests();
                 fs.rmSync(LOG);
-                await harness.changeAdapterConfig('cookidoo', { native: { collections: false } });
+                await harness.objects.extendObjectAsync('cookidoo.0.calendar.today', {
+                    common: { custom: { 'history.0': { enabled: true } } },
+                });
+                await harness.changeAdapterConfig('cookidoo', { native: { collections: false, calendar: false } });
                 await harness.startAdapterAndWait(false, { ...ADAPTER_ENV, COOKIDOO_MOCK_PUSH: 'off' });
                 await waitForValue('info.connection', true);
                 await waitForValue('info.pushConnected', true);
@@ -377,6 +382,13 @@ tests.integration(path.join(__dirname, '..'), {
                 // The area was switched off.
                 expect(Object.keys(await ownObjects()).filter(id => id.includes('collections'))).to.deep.equal([]);
                 expect(await getState('collections.custom')).to.equal(null);
+                // This one, too, but a state has custom settings.
+                expect(
+                    Object.keys(await ownObjects())
+                        .filter(id => id.includes('.calendar'))
+                        .sort(),
+                ).to.deep.equal(['cookidoo.0.calendar', 'cookidoo.0.calendar.today']);
+                expect((await getState('calendar.today'))?.val).to.be.a('string');
             });
 
             it('leaves no error in the log and no secret in log, states or objects', async () => {

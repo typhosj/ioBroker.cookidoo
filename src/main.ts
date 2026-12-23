@@ -79,6 +79,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Answer = ({ ok: true } & CommandResult) | { ok: false; error: string };
 
+/**
+ * True when an object has settings of another adapter, e.g. history. Admin sets removed ones to null.
+ *
+ * @param object object of this adapter
+ */
+function hasCustom(object: ioBroker.Object): boolean {
+    const custom: unknown = object.common?.custom;
+    return isRecord(custom) && Object.values(custom).some(isRecord);
+}
+
 class Cookidoo extends utils.Adapter {
     private settings: Settings | undefined;
     /** Undefined until the start is done, and again after Cookidoo rejected the credentials. */
@@ -159,11 +169,12 @@ class Cookidoo extends utils.Adapter {
             return;
         }
         this.settings = settings;
+        // Before objects are deleted: states kept for their custom settings must not show cooking forever.
+        await this.endInterruptedCooking();
         await this.createObjects(settings);
         const stored = await this.readSecret('session.refreshToken');
         if (settings.live) {
             await this.setStatus('info.pushConnected', false);
-            await this.endInterruptedCooking();
         }
         if (this.stopped) {
             return;
@@ -204,10 +215,8 @@ class Cookidoo extends utils.Adapter {
             });
         }
         this.api = new Api(http, auth, settings.locale);
-        for (const def of [
-            ...SEARCH_STATES,
-            ...AREAS.filter(area => settings[area]).flatMap(area => AREA_STATES[area]),
-        ]) {
+        // Areas that are switched off, too: a command state kept for its custom settings answers in the log.
+        for (const def of [...SEARCH_STATES, ...AREAS.flatMap(area => AREA_STATES[area])]) {
             if (def.write && !this.stopped) {
                 await this.subscribeStatesAsync(def.id);
             }
@@ -358,12 +367,36 @@ class Cookidoo extends utils.Adapter {
     }
 
     /**
-     * Deletes one object of this adapter (and what lies below it) when it exists.
+     * Deletes one object of this adapter and what lies below it. States with custom settings, such as
+     * those of a history adapter, stay together with their parents: a deletion would lose the settings.
      *
      * @param id area, `appliances` or `info.pushConnected`
      */
     private async removeOwn(id: string): Promise<void> {
-        if ((await this.getObjectAsync(id)) && !this.stopped) {
+        if (!(await this.getObjectAsync(id))) {
+            return;
+        }
+        const root = `${this.namespace}.${id}`;
+        const own = Object.entries(await this.getAdapterObjectsAsync()).filter(
+            ([key]) => key === root || key.startsWith(`${root}.`),
+        );
+        const custom = own.filter(([, object]) => hasCustom(object)).map(([key]) => key);
+        const isKept = (key: string): boolean => custom.some(c => c === key || c.startsWith(`${key}.`));
+        if (custom.length) {
+            for (const [key] of own) {
+                // What lies below a deleted object goes with it.
+                if (!isKept(key) && isKept(key.slice(0, key.lastIndexOf('.'))) && !this.stopped) {
+                    await this.delObjectAsync(key, { recursive: true });
+                }
+            }
+            this.log.warn(
+                `${id} is switched off in the instance settings, but states with custom settings (e.g. history) were kept: ` +
+                    `${custom.map(key => key.slice(this.namespace.length + 1)).join(', ')}. ` +
+                    'They are no longer updated; delete them by hand if you do not need them.',
+            );
+            return;
+        }
+        if (!this.stopped) {
             await this.delObjectAsync(id, { recursive: true });
             // js-controller skips a protected object without an error.
             if (await this.getObjectAsync(id)) {

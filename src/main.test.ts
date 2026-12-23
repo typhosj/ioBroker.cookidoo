@@ -860,5 +860,84 @@ describe('main', () => {
             expect(h.problems).to.have.length(1);
             expect(h.problems[0]).to.contain('recipes is switched off but could not be removed');
         });
+
+        describe('switching an area off', () => {
+            // Runs once with everything on, sets `common.custom` as admin does, then starts with `native`.
+            async function restartWith(custom: Record<string, unknown>, native: object): Promise<Harness> {
+                const first = await new Harness().start();
+                first.clients[0].message(cookingPush());
+                await settle();
+                await first.stop();
+                for (const [id, value] of Object.entries(custom)) {
+                    const object = first.db.objects.get(`cookidoo.0.${id}`);
+                    if (!object) {
+                        throw new Error(`no object ${id}`);
+                    }
+                    object.common = { ...object.common, custom: value };
+                }
+                return new Harness(native, first.db).start();
+            }
+            const below = (h: Harness, id: string): string[] =>
+                [...h.db.objects.keys()]
+                    .map(key => key.slice('cookidoo.0.'.length))
+                    .filter(key => key === id || key.startsWith(`${id}.`))
+                    .sort();
+            const HISTORY = { 'history.0': { enabled: true } };
+
+            it('keeps states with custom settings and their parents, and deletes the rest', async () => {
+                const h = await restartWith(
+                    { 'shoppingList.count': HISTORY, [`${APPLIANCE}.temperature`]: HISTORY },
+                    { shoppingList: false, live: false },
+                );
+                expect(below(h, 'shoppingList')).to.deep.equal(['shoppingList', 'shoppingList.count']);
+                expect(h.val('shoppingList.count')).to.equal(6);
+                expect(below(h, 'appliances')).to.deep.equal(['appliances', APPLIANCE, `${APPLIANCE}.temperature`]);
+                expect(below(h, 'info.pushConnected')).to.deep.equal([]);
+                expect(h.problems).to.have.length(2);
+                expect(h.problems[0]).to.match(/^warn: shoppingList is switched off.*shoppingList\.count/);
+                expect(h.problems[1]).to.contain(`${APPLIANCE}.temperature`);
+            });
+
+            it('deletes everything when the custom settings are empty', async () => {
+                const h = await restartWith(
+                    {
+                        'shoppingList.count': {},
+                        'shoppingList.json': { 'history.0': null },
+                        'shoppingList.text': null,
+                        'shoppingList.recipes': 'broken',
+                    },
+                    { shoppingList: false },
+                );
+                expect(below(h, 'shoppingList')).to.deep.equal([]);
+                expect(h.problems).to.deep.equal([]);
+            });
+
+            it('creates the missing states again when the area is switched on', async () => {
+                const off = await restartWith({ 'shoppingList.count': HISTORY }, { shoppingList: false });
+                await off.stop();
+                const h = await new Harness({}, off.db).start();
+                expect(h.val('shoppingList.openCount')).to.be.a('number');
+                expect(h.db.objects.get('cookidoo.0.shoppingList.count')).to.have.nested.property('common.custom');
+                expect(h.problems).to.deep.equal([]);
+            });
+
+            it('refuses a kept command with a message', async () => {
+                const h = await restartWith({ 'shoppingList.addItem': HISTORY }, { shoppingList: false });
+                expect(h.adapter.subscribed).to.include('shoppingList.addItem');
+                h.write('shoppingList.addItem', 'Milch');
+                await settle();
+                expect(h.problems.at(-1)).to.contain('this area is switched off in the instance settings');
+                expect(h.count('POST', '/additional-items/add')).to.equal(0);
+            });
+
+            it('does not leave a kept appliance cooking', async () => {
+                const h = await restartWith(
+                    { [`${APPLIANCE}.status`]: HISTORY, [`${APPLIANCE}.active`]: HISTORY },
+                    { live: false },
+                );
+                expect(h.val(`${APPLIANCE}.status`)).to.equal('stale');
+                expect(h.val(`${APPLIANCE}.active`)).to.equal(false);
+            });
+        });
     });
 });

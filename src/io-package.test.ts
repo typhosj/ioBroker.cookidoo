@@ -24,6 +24,8 @@ describe('io-package.json', () => {
     });
 
     it('accepts sendTo messages', () => {
-        assert.equal(common.messagebox, true);
+        assert.equal(common.supportedMessages.custom, true);
+        // Replaced by supportedMessages.
+        assert.equal('messagebox' in common, false);
     });
 });

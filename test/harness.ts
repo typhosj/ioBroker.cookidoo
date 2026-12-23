@@ -30,7 +30,7 @@ export class Database {
     /** States by full ID. */
     public readonly states = new Map<string, { val: unknown; ack: boolean }>();
     /** Objects by full ID. */
-    public readonly objects = new Map<string, { type: string }>();
+    public readonly objects = new Map<string, { type: string; common?: Record<string, unknown> }>();
 }
 
 let nextStart: { native: object; db: Database; undeletable: string[] };
@@ -44,6 +44,7 @@ class StubAdapter extends EventEmitter {
     public readonly logs: string[] = [];
     public readonly writes: [string, unknown][] = [];
     public readonly answers: Record<string, unknown>[] = [];
+    public readonly subscribed: string[] = [];
     public readonly files: Record<string, string> = {};
     /** Objects with common.dontDelete. */
     public readonly undeletable = nextStart.undeletable;
@@ -92,6 +93,9 @@ class StubAdapter extends EventEmitter {
             this.writes.push([`object ${id}`, object.type]);
         }
     }
+    public getAdapterObjectsAsync(): Promise<Record<string, unknown>> {
+        return Promise.resolve(Object.fromEntries(this.db.objects));
+    }
     public setForeignObjectNotExistsAsync(): Promise<void> {
         return Promise.resolve();
     }
@@ -105,7 +109,8 @@ class StubAdapter extends EventEmitter {
         }
         return Promise.resolve();
     }
-    public subscribeStatesAsync(): Promise<void> {
+    public subscribeStatesAsync(id: string): Promise<void> {
+        this.subscribed.push(id);
         return Promise.resolve();
     }
     public encrypt(text: string): string {
