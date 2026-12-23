@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "cookidoo",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "news": {
+            "0.2.0": {
+                "en": "Recipe pictures in search results, week plan, own recipes and collections\nNew command for recipe details: times, servings, ingredients and page address\nNew command for recipe suggestions without a search",
+                "de": "Rezeptbilder in Suchergebnissen, Wochenplan, eigenen Rezepten und Kollektionen\nNeuer Befehl für Rezeptdetails: Zeiten, Portionen, Zutaten und Adresse der Seite\nNeuer Befehl für Rezeptvorschläge ohne Suche",
+                "ru": "Изображения рецептов в результатах поиска, плане на неделю, своих рецептах и коллекциях\nНовая команда для сведений о рецепте: время, порции, ингредиенты и адрес страницы\nНовая команда для предложений рецептов без поиска",
+                "pt": "Imagens das receitas nos resultados da pesquisa, plano semanal, receitas próprias e coleções\nNovo comando para detalhes da receita: tempos, porções, ingredientes e endereço da página\nNovo comando para sugestões de receitas sem pesquisa",
+                "nl": "Receptafbeeldingen in zoekresultaten, weekplanning, eigen recepten en collecties\nNieuwe opdracht voor receptdetails: tijden, porties, ingrediënten en adres van de pagina\nNieuwe opdracht voor receptsuggesties zonder zoekopdracht",
+                "fr": "Photos des recettes dans les résultats de recherche, le planning de la semaine, les recettes personnelles et les collections\nNouvelle commande pour les détails d'une recette : temps, portions, ingrédients et adresse de la page\nNouvelle commande pour des suggestions de recettes sans recherche",
+                "it": "Immagini delle ricette nei risultati di ricerca, nel piano settimanale, nelle ricette proprie e nelle raccolte\nNuovo comando per i dettagli di una ricetta: tempi, porzioni, ingredienti e indirizzo della pagina\nNuovo comando per suggerimenti di ricette senza ricerca",
+                "es": "Imágenes de las recetas en los resultados de búsqueda, el plan semanal, las recetas propias y las colecciones\nNuevo comando para los detalles de una receta: tiempos, raciones, ingredientes y dirección de la página\nNuevo comando para sugerencias de recetas sin búsqueda",
+                "pl": "Zdjęcia przepisów w wynikach wyszukiwania, planie tygodnia, własnych przepisach i kolekcjach\nNowe polecenie dla szczegółów przepisu: czasy, porcje, składniki i adres strony\nNowe polecenie dla propozycji przepisów bez wyszukiwania",
+                "uk": "Зображення рецептів у результатах пошуку, плані на тиждень, власних рецептах і колекціях\nНова команда для відомостей про рецепт: час, порції, інгредієнти та адреса сторінки\nНова команда для пропозицій рецептів без пошуку",
+                "zh-cn": "搜索结果、每周计划、自建食谱和合集中显示食谱图片\n新增食谱详情命令：时间、份量、配料和页面地址\n新增无需搜索即可获取食谱推荐的命令"
+            },
             "0.1.0": {
                 "en": "Initial release: shopping list, week plan, own recipes and collections with commands; recipe search; live cooking state of the Thermomix TM7, not yet tested with an appliance",
                 "de": "Erste Version: Einkaufsliste, Wochenplan, eigene Rezepte und Kollektionen mit Befehlen; Rezeptsuche; Live-Kochstatus des Thermomix TM7, noch nicht mit einem Gerät getestet",

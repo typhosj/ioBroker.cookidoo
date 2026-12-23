@@ -197,7 +197,7 @@ Email addresses, passwords, tokens and long IDs are removed from the live messag
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.2.0 (2026-12-23)
 
 - (typhosj) Recipe pictures: search results, week plan, own recipes and collections contain the new field `image`
 - (typhosj) New `sendTo` command `recipes.details`: times, servings and ingredients of a recipe, and the address of its page
