@@ -199,7 +199,7 @@ Email addresses, passwords, tokens and long IDs are removed from the live messag
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.3.0 (2026-12-23)
 
 - (typhosj) New command `collections.rename`: gives one of your own collections a new title
 

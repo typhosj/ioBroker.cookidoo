@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "cookidoo",
-        "version": "0.2.1",
+        "version": "0.3.0",
         "news": {
+            "0.3.0": {
+                "en": "New command to rename your own collections",
+                "de": "Neuer Befehl zum Umbenennen eigener Sammlungen",
+                "ru": "Новая команда для переименования собственных коллекций",
+                "pt": "Novo comando para mudar o nome das suas próprias coleções",
+                "nl": "Nieuwe opdracht om eigen collecties te hernoemen",
+                "fr": "Nouvelle commande pour renommer vos propres collections",
+                "it": "Nuovo comando per rinominare le proprie raccolte",
+                "es": "Nuevo comando para renombrar sus propias colecciones",
+                "pl": "Nowe polecenie do zmiany nazwy własnych kolekcji",
+                "uk": "Нова команда для перейменування власних колекцій",
+                "zh-cn": "新增用于重命名自有合集的命令"
+            },
             "0.2.1": {
                 "en": "Switching off an area keeps states with custom settings of other adapters, e.g. history\nUpdated an outdated setting for messages to the adapter",
                 "de": "Beim Abschalten eines Bereichs bleiben Datenpunkte mit Einstellungen anderer Adapter (z. B. History) erhalten\nEine veraltete Einstellung für Nachrichten an den Adapter wurde ersetzt",
