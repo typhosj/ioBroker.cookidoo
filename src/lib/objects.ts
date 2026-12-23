@@ -102,6 +102,7 @@ export const AREA_STATES: Record<Area, readonly StateDef[]> = {
         ro('collections.custom', 'My collections', 'string', 'json'),
         ro('collections.managed', 'Vorwerk collections', 'string', 'json'),
         command('collections.create', 'Create a collection'),
+        command('collections.rename', 'Rename a collection'),
         command('collections.remove', 'Remove a collection'),
         command('collections.addRecipe', 'Add a recipe to a collection'),
         command('collections.removeRecipe', 'Remove a recipe from a collection'),

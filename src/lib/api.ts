@@ -359,6 +359,21 @@ export class Api {
     }
 
     /**
+     * Renames an own collection. The address is the one that adds recipes; what is sent decides.
+     *
+     * @param id ID of the addressed object
+     * @param title new collection name
+     */
+    public renameCollection(id: string, title: string): Promise<unknown> {
+        return this.rel(
+            'PUT',
+            'organize:api-custom-list-modify',
+            { id },
+            { json: { title }, accept: CUSTOM_LIST_ACCEPT },
+        );
+    }
+
+    /**
      * Deletes an own collection.
      *
      * @param id ID of the addressed object

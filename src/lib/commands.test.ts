@@ -140,6 +140,15 @@ describe('commands', () => {
         expect(parseCommand('collections.addRecipe', { collection: 'col1', recipe: 'r1' }, TODAY)).to.have.property(
             'error',
         );
+        expect(parseCommand('collections.rename', { collection: ULID, title: ' Fest ' }, TODAY)).to.deep.equal({
+            command: { name: 'collections.rename', collection: ULID, title: 'Fest' },
+        });
+        expect(parseCommand('collections.rename', { collection: 'col1', title: 'Fest' }, TODAY)).to.have.property(
+            'error',
+        );
+        for (const title of ['', '  ', 'x'.repeat(101), 5, null, undefined]) {
+            expect(parseCommand('collections.rename', { collection: ULID, title }, TODAY)).to.have.property('error');
+        }
         expect(parseCommand('collections.addManaged', { collection: ULID }, TODAY)).to.have.property('error');
         expect(parseCommand('collections.remove', { collection: 'col1' }, TODAY)).to.have.property('error');
         expect(parseCommand('shoppingList.checkItem', 'Milch', TODAY)).to.have.property('error');
@@ -153,6 +162,7 @@ describe('commands', () => {
         expect(accepted('shoppingList.addItem', { name: 'x'.repeat(201) })).to.equal(false);
         expect(accepted('collections.create', { title: 'x'.repeat(100) })).to.equal(true);
         expect(accepted('collections.create', { title: 'x'.repeat(101) })).to.equal(false);
+        expect(accepted('collections.rename', { collection: ULID, title: 'x'.repeat(100) })).to.equal(true);
         for (const name of ['shoppingList.checkItem', 'shoppingList.uncheckItem', 'shoppingList.removeItem'] as const) {
             expect(accepted(name, { item: 'x'.repeat(500) }), name).to.equal(true);
             expect(accepted(name, { item: 'x'.repeat(501) }), name).to.equal(false);
@@ -340,6 +350,7 @@ describe('commands', () => {
                 ULID,
             ],
             ['collections.create', { title: 'Fest' }, `POST ${lists} {"title":"Fest"}`, 'NEWLIST'],
+            ['collections.rename', { collection: ULID, title: 'Fest' }, `PUT ${lists}/${ULID} {"title":"Fest"}`, ULID],
             ['collections.remove', { collection: ULID }, `DELETE ${lists}/${ULID} `, ULID],
             [
                 'collections.addRecipe',

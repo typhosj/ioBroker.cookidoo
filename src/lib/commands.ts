@@ -368,6 +368,22 @@ const DEFINITIONS = {
         },
         run: async ({ title }, { api }) => ({ id: createdId(await api.createCollection(title)) }),
     }),
+    'collections.rename': define({
+        area: 'collections',
+        field: 'json',
+        parse: message => {
+            const collection = parseCollection(message.collection);
+            const title = text(message.title, 100);
+            if (!collection || COL_ID.test(collection)) {
+                return 'collection (one of your own)';
+            }
+            return title ? { collection, title } : 'title (1–100 characters)';
+        },
+        run: async ({ collection, title }, { api }) => {
+            await api.renameCollection(collection, title);
+            return { id: collection };
+        },
+    }),
     'collections.remove': collectionCommand(false, (api, id) => api.removeCollection(id)),
     'collections.addRecipe': collectionRecipeCommand((api, id, recipe) => api.addToCollection(id, recipe)),
     'collections.removeRecipe': collectionRecipeCommand((api, id, recipe) => api.removeFromCollection(id, recipe)),

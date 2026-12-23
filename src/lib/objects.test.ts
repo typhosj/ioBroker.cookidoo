@@ -49,7 +49,7 @@ describe('objects', () => {
                 expect(def.read).to.equal(true);
             }
         }
-        expect(all.filter(def => def.write)).to.have.length(18);
+        expect(all.filter(def => def.write)).to.have.length(19);
     });
 
     it('types JSON states as strings and gives temperatures a unit', () => {

@@ -112,6 +112,7 @@ Write the value with `ack: false`. On success the adapter confirms the value wit
 | `recipes.copy` | Cookidoo recipe to copy into My recipes |
 | `recipes.remove` | One of your own recipes |
 | `collections.create` | Title, 1 to 100 characters |
+| `collections.rename` | `{"collection": "<ID of your collection>", "title": "Pasta"}`; title 1 to 100 characters |
 | `collections.remove` | One of your own collections |
 | `collections.addRecipe`, `.removeRecipe` | `{"collection": "<ID of your collection>", "recipe": "r907016"}`; Cookidoo recipes only |
 | `collections.addManaged`, `.removeManaged` | Vorwerk collection, e.g. `col500561` |
@@ -141,6 +142,7 @@ The answer is `{ ok: true, id: '…' }` or `{ ok: false, error: 'not found' }`. 
 | `shoppingList.clear` | `{}` |
 | `calendar.addRecipe`, `.removeRecipe` | `{recipe, date}`, `date` is optional |
 | `collections.create` | `{title}` |
+| `collections.rename` | `{collection, title}` |
 | `collections.remove`, `.addManaged`, `.removeManaged` | `{collection}` |
 | `collections.addRecipe`, `.removeRecipe` | `{collection, recipe}` |
 | `search.recipes` | `{query}` |
@@ -196,6 +198,10 @@ Email addresses, passwords, tokens and long IDs are removed from the live messag
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (typhosj) New command `collections.rename`: gives one of your own collections a new title
 
 ### 0.2.1 (2026-12-23)
 

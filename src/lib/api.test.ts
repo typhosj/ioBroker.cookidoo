@@ -419,6 +419,12 @@ describe('api', () => {
             listAccept,
         ],
         [
+            'renameCollection',
+            api => api.renameCollection(custom, 'Fest & mehr'),
+            `PUT /organize/de-DE/api/custom-list/${custom} {"title":"Fest & mehr"}`,
+            listAccept,
+        ],
+        [
             'addToCollection',
             api => api.addToCollection(custom, 'r1'),
             `PUT /organize/de-DE/api/custom-list/${custom} {"recipeIds":["r1"]}`,
