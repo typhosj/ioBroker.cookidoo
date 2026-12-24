@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "cookidoo",
-        "version": "0.3.0",
+        "version": "0.4.0",
         "news": {
+            "0.4.0": {
+                "en": "The vis-2 widgets are now part of this adapter and replace vis-2-widgets-cookidoo; the README describes the switch\nNew option for the recipe and week plan widgets: hide the link to Cookidoo",
+                "de": "Die vis-2-Widgets gehören jetzt zu diesem Adapter und ersetzen vis-2-widgets-cookidoo; die README beschreibt den Umstieg\nNeue Option für die Widgets Rezepte und Wochenplan: Link zu Cookidoo ausblenden",
+                "ru": "Виджеты vis-2 теперь входят в этот адаптер и заменяют vis-2-widgets-cookidoo; переход описан в README\nНовая опция для виджетов рецептов и плана на неделю: скрыть ссылку на Cookidoo",
+                "pt": "Os widgets do vis-2 fazem agora parte deste adaptador e substituem o vis-2-widgets-cookidoo; o README descreve a mudança\nNova opção para os widgets de receitas e do plano semanal: ocultar a ligação para o Cookidoo",
+                "nl": "De vis-2-widgets horen nu bij deze adapter en vervangen vis-2-widgets-cookidoo; de README beschrijft de overstap\nNieuwe optie voor de widgets recepten en weekplanning: de link naar Cookidoo verbergen",
+                "fr": "Les widgets vis-2 font désormais partie de cet adaptateur et remplacent vis-2-widgets-cookidoo ; le README décrit le passage\nNouvelle option pour les widgets recettes et planning de la semaine : masquer le lien vers Cookidoo",
+                "it": "I widget vis-2 fanno ora parte di questo adattatore e sostituiscono vis-2-widgets-cookidoo; il README descrive il passaggio\nNuova opzione per i widget ricette e piano settimanale: nascondere il link a Cookidoo",
+                "es": "Los widgets de vis-2 forman ahora parte de este adaptador y sustituyen a vis-2-widgets-cookidoo; el README describe el cambio\nNueva opción para los widgets de recetas y plan semanal: ocultar el enlace a Cookidoo",
+                "pl": "Widżety vis-2 są teraz częścią tego adaptera i zastępują vis-2-widgets-cookidoo; README opisuje przejście\nNowa opcja widżetów przepisów i planu tygodnia: ukrycie linku do Cookidoo",
+                "uk": "Віджети vis-2 тепер входять до цього адаптера і замінюють vis-2-widgets-cookidoo; перехід описано в README\nНова опція для віджетів рецептів і плану на тиждень: приховати посилання на Cookidoo",
+                "zh-cn": "vis-2 小部件现已包含在本适配器中，取代 vis-2-widgets-cookidoo；切换方法见 README\n食谱和每周计划小部件的新选项：隐藏指向 Cookidoo 的链接"
+            },
             "0.3.0": {
                 "en": "New command to rename your own collections",
                 "de": "Neuer Befehl zum Umbenennen eigener Sammlungen",

@@ -249,7 +249,7 @@ Email addresses, passwords, tokens and long IDs are removed from the live messag
     ### **WORK IN PROGRESS**
 -->
 
-### **WORK IN PROGRESS**
+### 0.4.0 (2026-12-24)
 
 - (typhosj) The vis-2 widgets are now part of this adapter: shopping list, week plan, recipes and cooking state. They replace the adapter `vis-2-widgets-cookidoo`; see "Switching from vis-2-widgets-cookidoo" in the README
 - (typhosj) Recipe and week plan widgets: new option to hide the link "Open in Cookidoo" in the recipe, for example on a kiosk tablet
