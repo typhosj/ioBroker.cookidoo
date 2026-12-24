@@ -85,6 +85,13 @@ assert.deepStrictEqual(eagerFallbacks({ 'widget.js': 'import"./assets/sub/a.js";
 ]);
 assert.deepStrictEqual(eagerFallbacks({}, []), []);
 const widgetDir = path.join(root, 'widgets', io.common.name);
+// vis-2 asks for mf-manifest.json first and skips a set that does not share these modules.
+const manifestFile = path.join(widgetDir, 'mf-manifest.json');
+assert.ok(fs.existsSync(manifestFile), 'mf-manifest.json must be shipped with the widgets');
+const shared = JSON.parse(fs.readFileSync(manifestFile, 'utf8')).shared.map(entry => entry.name);
+for (const name of ['react', 'react/jsx-runtime']) {
+    assert.ok(shared.includes(name), `${name} must be a shared module in mf-manifest.json`);
+}
 const builtChunks = Object.fromEntries(
     fs
         .readdirSync(path.join(widgetDir, 'assets'))

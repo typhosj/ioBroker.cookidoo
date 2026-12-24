@@ -29,7 +29,7 @@ if (!existsSync(installed) || statSync(lockfile).mtimeMs > statSync(installed).m
 npm(['run', 'build'], srcTs);
 
 mkdirSync(widgetTarget, { recursive: true });
-for (const file of ['customWidgets.js', 'customWidgets.ssr.js', 'mf-stats.json']) {
+for (const file of ['customWidgets.js', 'customWidgets.ssr.js', 'mf-manifest.json', 'mf-stats.json']) {
     if (existsSync(`${srcTs}build/${file}`)) {
         cpSync(`${srcTs}build/${file}`, `${widgetTarget}/${file}`);
     }
