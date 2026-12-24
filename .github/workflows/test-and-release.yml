@@ -57,12 +57,40 @@ jobs:
           # Uncomment the following line if your adapter cannot be installed using 'npm ci'
           # install-command: 'npm install'
           build: true
+          # The widgets have a job of their own.
+          build-command: 'npm run build:ts'
+
+  # The widgets share React with vis-2, which moves to React 19 (ioBroker.vis-2#689) while older
+  # versions stay on React 18. Built against 18, tested with both.
+  widgets:
+    needs: [check-and-lint]
+    if: contains(github.event.head_commit.message, '[skip ci]') == false
+
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        react: [18, 19]
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: npm
+      - run: npm ci
+      # The build also installs src-widgets-ts, which the type check needs.
+      - run: npm run build:widgets
+      - run: npm run check:widgets
+      - run: npm run test:widgets-bundle
+      - if: matrix.react == 19
+        run: npm install --no-save react@19 react-dom@19
+      - run: npm run test:widgets
 
   # Deploys the final package to NPM
   # Requires trusted publishing to be set up for iobroker.cookidoo in the npm account,
   # see https://docs.npmjs.com/trusted-publishers
   deploy:
-    needs: [check-and-lint, adapter-tests]
+    needs: [check-and-lint, adapter-tests, widgets]
 
     # Trigger this step only when a commit on any branch is tagged with a version number
     if: |

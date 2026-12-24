@@ -34,3 +34,48 @@ updates:
       # below TypeScript 7, and TypeScript 7 no longer exposes the API it loads.
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
+      # vis-2 supplies React as a shared singleton, 18 in older and 19 in newer versions. A build
+      # against 19 fails on hosts with 18.
+      - dependency-name: 'react'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'react-dom'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/react'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/react-dom'
+        update-types: ['version-update:semver-major']
+      # Updated by hand, in both npm trees together.
+      - dependency-name: '@iobroker/types-vis-2'
+
+  - package-ecosystem: 'npm'
+    directory: '/src-widgets-ts'
+    open-pull-requests-limit: 15
+    schedule:
+      interval: 'weekly'
+      timezone: 'Europe/Berlin'
+    assignees:
+      - 'typhosj'
+    versioning-strategy: 'increase'
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # vis-2 supplies React as a shared singleton, 18 in older and 19 in newer versions. A build
+      # against 19 fails on hosts with 18.
+      - dependency-name: 'react'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'react-dom'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/react'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/react-dom'
+        update-types: ['version-update:semver-major']
+      # Updated by hand, in both npm trees together.
+      - dependency-name: '@iobroker/types-vis-2'
+      # Updated by hand: @module-federation/vite decides whether the React 18 fallbacks load
+      # eagerly (test/widgets-bundle.js checks that).
+      - dependency-name: 'vite'
+      - dependency-name: '@module-federation/vite'

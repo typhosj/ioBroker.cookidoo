@@ -18,6 +18,9 @@ export default [
             'admin/blockly.js',
             '**/adapter-config.d.ts',
             'widgets/**/*.js',
+            'src-widgets-ts/build/',
+            'src-widgets-ts/vite.config.ts',
+            '*.config.mts',
         ],
     },
     {

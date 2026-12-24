@@ -176,6 +176,56 @@ It answers `{ ok: true, recipe: {...} }` with:
 
 `quantityTo` is the upper end of a range such as 25–30 g. `alternative` is an ingredient that can be used instead, or `null`. For your own recipes, `name` holds the whole line including the amount. Everything unknown is `null`.
 
+## Widgets for vis-2
+
+The adapter brings four widgets for vis-2, made for a tablet in the kitchen and usable on a phone. They load in vis-2 with React 18 as well as with React 19. Without vis-2 they are not used and nothing else has to be installed.
+
+- When vis-2 runs as a user who is not an administrator, the user group needs the right `sendto` (in the admin under "Users", the group's permissions). The group `user` does not have it by default. Without it the widgets show the data, but search, ingredients and all commands answer with an error.
+- When vis-2 runs on another host than this adapter, the widgets are fetched from there with js-controller 8 or newer and a current vis-2. With older versions, install the adapter on the host of vis-2 too; it needs no instance there.
+
+Every widget has the attribute "cookidoo instance", by default `cookidoo.0`. The colours follow the vis-2 theme, light
+or dark. For a view with its own colours, set them in the group "Colours" of the widget: background, text, accent, buttons and text fields. Empty
+colours are derived. The recipe dialog uses the colours and the font of the widget too. The layout follows the width of the widget: narrow widgets show one column.
+
+- **Shopping list**: a tap ticks an item, ticked items move to the bottom or are hidden. New items can be
+  added and items added by hand removed. Ingredients of a recipe can only be ticked, because Cookidoo offers no way
+  to remove a single one. "Clear list" removes everything after a question; an attribute hides it.
+- **Week plan**: the current week from Monday, plus the weeks ahead that the instance is set to read. A tap on a
+  recipe opens it.
+- **Recipes**: search, your own recipes, and your collections. The search starts while you type, from three characters
+  on; before that it shows six suggestions from Cookidoo. Each tab can be switched off.
+  In the collections tab you can create a collection, and rename or delete one of your own.
+- **Cooking state**: recipe, step, remaining time, temperatures and message of a Thermomix TM7. An attribute hides
+  the widget while nothing is cooking.
+
+A tap on a recipe opens a dialog with picture, times and ingredients. From there you can plan it for a day, put its
+ingredients on the shopping list (an attribute hides this) or open its page in Cookidoo (an attribute
+hides the link, for example on a kiosk tablet). "Collections" shows your own collections with a tick where the
+recipe is in: a tap adds or removes it, and a new collection takes the recipe at once. To move a recipe, tick the new
+collection and untick the old one. This is for Cookidoo recipes only, not for your own. The preparation steps are not shown; they are on
+the appliance and in Cookidoo.
+
+When a widget says that an area is switched off, switch it on in the settings of the cookidoo instance.
+
+The remaining time in the cooking state is counted with the clock of the device that shows it. When that clock is wrong, so is the time.
+
+### Pictures and internet access
+
+The browser loads the recipe pictures from Vorwerk's image server, which sees the IP address of your device. No
+other data goes there, and the widgets store no pictures.
+
+A recipe without a picture, or whose picture cannot be loaded, gets a drawing instead. On a device without internet access
+all recipes show the drawing and "Open in Cookidoo" leads nowhere; everything else works as long as the ioBroker host has
+internet access.
+
+### Switching from vis-2-widgets-cookidoo
+
+Up to version 0.2.0 the widgets were a separate adapter, `vis-2-widgets-cookidoo`. Do not use both at the same time.
+
+1. Back up your vis-2 project (export it in the project settings).
+2. Update this adapter and delete the adapter `vis-2-widgets-cookidoo`.
+3. vis-2 stores the name of the old adapter in every widget. In the exported project, replace `"widgetSet": "vis-2-widgets-cookidoo"` with `"widgetSet": "cookidoo"` and import it again, or add the widgets again in the editor. All other settings of the widgets stay valid.
+
 ## Not supported
 
 The live cooking state of models other than the TM7, starting or controlling the appliance, creating or editing recipe content, and filters for the recipe search.
@@ -198,6 +248,11 @@ Email addresses, passwords, tokens and long IDs are removed from the live messag
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (typhosj) The vis-2 widgets are now part of this adapter: shopping list, week plan, recipes and cooking state. They replace the adapter `vis-2-widgets-cookidoo`; see "Switching from vis-2-widgets-cookidoo" in the README
+- (typhosj) Recipe and week plan widgets: new option to hide the link "Open in Cookidoo" in the recipe, for example on a kiosk tablet
 
 ### 0.3.0 (2026-12-23)
 
