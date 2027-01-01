@@ -68,7 +68,7 @@ export function transferItems(ingredients: readonly Ingredient[], language: stri
         merged.set(key, entry);
     }
     return [...merged.values()].map(({ name, amounts }) => {
-        const sum = amounts.join(' + ');
+        const sum = amounts.join(', ');
         switch (format) {
             case 'json':
                 return JSON.stringify(sum ? { name, description: sum } : { name });

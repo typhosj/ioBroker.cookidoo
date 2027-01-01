@@ -52,11 +52,11 @@ describe('transferItems', () => {
     it('writes each format and adds up the amounts of one ingredient', () => {
         const all = Object.fromEntries(FORMATS.map(format => [format, transferItems(lines, 'de', format)]));
         expect(all).toEqual({
-            nameAmount: ['Butter, 50 g + 20 g', 'Salz', 'Tomaten, getrocknet, 1,5 kg'],
-            amountName: ['50 g + 20 g Butter', 'Salz', '1,5 kg Tomaten, getrocknet'],
+            nameAmount: ['Butter, 50 g, 20 g', 'Salz', 'Tomaten, getrocknet, 1,5 kg'],
+            amountName: ['50 g, 20 g Butter', 'Salz', '1,5 kg Tomaten, getrocknet'],
             name: ['Butter', 'Salz', 'Tomaten, getrocknet'],
             json: [
-                '{"name":"Butter","description":"50 g + 20 g"}',
+                '{"name":"Butter","description":"50 g, 20 g"}',
                 '{"name":"Salz"}',
                 '{"name":"Tomaten, getrocknet","description":"1,5 kg"}',
             ],

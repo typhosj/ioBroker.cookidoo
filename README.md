@@ -244,7 +244,7 @@ are not ticked at first. The attribute "Format of the ingredients" sets how each
 `50 g butter`, `Butter`, or JSON such as `{"name":"Butter","description":"50 g"}`.
 
 - Salt, pepper and the like: enter them in the instance settings under "Usually at home". While you choose, they stand in a group of their own at the end, not ticked. Only whole words count: `sugar` finds "brown sugar", but not "sugarcane". This does not apply to "Add to shopping list", because Cookidoo always takes the whole recipe.
-- Several amounts of the same ingredient become one item, e.g. "Butter, 50 g + 20 g".
+- Several amounts of the same ingredient become one item, e.g. "Butter, 50 g, 20 g".
 - The amounts are those of the recipe; they are not converted to other servings.
 - The widget waits up to 5 seconds for the target to confirm an item (`ack`). Without it, the rest is still sent and the dialog says that it was not confirmed. That is normal for a state of your own. For an adapter, look into its log.
 - Bring: if an item is already on the list, its details are replaced with the new ones.
