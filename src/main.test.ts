@@ -540,6 +540,19 @@ describe('main', () => {
             expect(h.problems).to.deep.equal([]);
         });
 
+        it('searches with filters, each ingredient as its own parameter', async () => {
+            const h = await new Harness({ shoppingList: false, recipes: false }).start();
+            const before = h.requests.length;
+            const filters = '{"ingredients":["Kartoffeln","Porree"],"maxMinutes":45,"ownLanguage":true}';
+            h.write('search.query', filters);
+            await settle();
+            expect(h.requests.slice(before).map(r => r.url)).to.deep.equal([
+                'https://cookidoo.de/search/de-DE?ingredients=Kartoffeln&ingredients=Porree&totalTime=2700&languages=de&limit=20',
+            ]);
+            expect(h.db.states.get('cookidoo.0.search.query')).to.deep.equal({ val: filters, ack: true });
+            expect(h.problems).to.deep.equal([]);
+        });
+
         it('sends the recipes Cookidoo shows without a search, in the language of the market', async () => {
             const h = await new Harness({ shoppingList: false, recipes: false }).start();
             const before = h.requests.length;

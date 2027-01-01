@@ -141,7 +141,8 @@
         "recipes": true,
         "collections": true,
         "pollMinutes": 10,
-        "weeksAhead": 1
+        "weeksAhead": 1,
+        "staples": ""
     },
     "objects": [],
     "instanceObjects": [

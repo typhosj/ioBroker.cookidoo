@@ -2017,6 +2017,28 @@
             "lg": 4,
             "xl": 4
         },
+        "widgetsHeader": {
+            "type": "header",
+            "text": "Widgets for vis-2",
+            "size": 3,
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "staples": {
+            "type": "text",
+            "label": "Usually at home",
+            "help": "Ingredients separated by commas, e.g. salt, pepper, sugar. When you transfer ingredients to a shopping list in the widgets, they are not selected at first. Only whole words count, in the language of your recipes.",
+            "newLine": true,
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 8,
+            "xl": 8
+        },
         "diagnosticsHeader": {
             "type": "header",
             "text": "Diagnostics",

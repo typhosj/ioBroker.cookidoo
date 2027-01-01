@@ -140,7 +140,7 @@ describe('api', () => {
             'search:home',
         );
         const discoveries = (): number => requests.filter(r => r.url.includes('/.well-known/home')).length;
-        const search = (): Promise<unknown> => api.searchRecipes('x', 1).catch((e: unknown) => e);
+        const search = (): Promise<unknown> => api.searchRecipes({ query: 'x' }, 1).catch((e: unknown) => e);
         mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
         try {
             expect(await api.shoppingList()).to.deep.equal({});

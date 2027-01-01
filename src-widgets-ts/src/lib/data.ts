@@ -73,6 +73,25 @@ export interface IngredientLine extends Ingredient {
     alternative: Ingredient | null;
 }
 
+const DIFFICULTIES = ['easy', 'medium', 'advanced'] as const;
+
+/** Nutrition values of a recipe. */
+export interface Nutrition {
+    /** Amount the values are for */
+    quantity: number | null;
+    /** What `quantity` counts */
+    unit: string | null;
+    /** Values with Cookidoo's names, e.g. kcal or carb2 */
+    values: {
+        /** Cookidoo's name */
+        type: string;
+        /** Amount */
+        value: number;
+        /** Unit of the amount */
+        unit: string | null;
+    }[];
+}
+
 /** Answer of `recipes.details`. */
 export interface RecipeDetails extends Recipe {
     /** Address of the recipe page */
@@ -83,6 +102,12 @@ export interface RecipeDetails extends Recipe {
     servings: number | null;
     /** What `servings` counts */
     servingsUnit: string | null;
+    /** How hard it is; null when unknown */
+    difficulty: (typeof DIFFICULTIES)[number] | null;
+    /** Titles of the categories */
+    categories: string[];
+    /** Null when unknown */
+    nutrition: Nutrition | null;
     /** Ingredients by group; null when there are none */
     ingredients:
         | {
@@ -237,6 +262,17 @@ function ingredient(entry: unknown): Ingredient | null {
         : null;
 }
 
+function nutrition(value: unknown): Nutrition | null {
+    const values = entries(isRecord(value) ? value.values : null, entry => {
+        const type = text(entry.type);
+        const amount = number(entry.value);
+        return type && amount !== null ? { type, value: amount, unit: text(entry.unit) } : null;
+    });
+    return isRecord(value) && values.length
+        ? { quantity: number(value.quantity), unit: text(value.unit), values }
+        : null;
+}
+
 /**
  * Reads the recipe of `recipes.details`.
  *
@@ -261,6 +297,9 @@ export function parseDetails(value: unknown): RecipeDetails | null {
         activeTime: number(value.activeTime),
         servings: number(value.servings),
         servingsUnit: text(value.servingsUnit),
+        difficulty: DIFFICULTIES.find(level => level === value.difficulty) ?? null,
+        categories: (Array.isArray(value.categories) ? value.categories : []).map(text).filter(title => title !== null),
+        nutrition: nutrition(value.nutrition),
         ingredients: groups.length ? groups : null,
     };
 }

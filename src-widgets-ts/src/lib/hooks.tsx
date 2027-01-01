@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { isRecord } from './data';
 import { type LinkSocket, subscribeStates } from './link';
+import { stapleTest } from './transfer';
 
 /** What is known about a state: undefined until the first answer, null when it has no value. */
 export type Known = ioBroker.State | null | undefined;
@@ -95,6 +96,29 @@ export function useMissing(socket: LinkSocket, id: string, state: Known): boolea
         };
     }, [socket, id, empty]);
     return missing;
+}
+
+/**
+ * What is usually at home, from the settings of the instance.
+ *
+ * @param socket vis-2 socket
+ * @param instance e.g. `cookidoo.0`
+ * @returns Whether the name of an ingredient is one of them
+ */
+export function useStaples(socket: LinkSocket, instance: string): (name: string) => boolean {
+    const [staples, setStaples] = useState<unknown>('');
+    useEffect(() => {
+        let closed = false;
+        socket.getObject(`system.adapter.${instance}`).then(
+            object => !closed && setStaples(isRecord(object) && isRecord(object.native) ? object.native.staples : ''),
+            // Without the right to read the instance nothing is set apart.
+            () => undefined,
+        );
+        return () => {
+            closed = true;
+        };
+    }, [socket, instance]);
+    return useMemo(() => stapleTest(staples), [staples]);
 }
 
 /**

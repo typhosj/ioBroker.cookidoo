@@ -23,6 +23,7 @@ export const NATIVE = {
     collections: true,
     pollMinutes: 10,
     weeksAhead: 1,
+    staples: '',
 };
 
 /** Objects and states that survive a restart of the adapter. */

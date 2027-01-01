@@ -70,6 +70,21 @@ describe('data', () => {
             expect(parseDetails(bad)).toBeNull();
         }
     });
+
+    it('reads difficulty, categories and nutrition, also from an adapter that sends none', () => {
+        const nutrition = { quantity: 1, unit: 'portion', values: [{ type: 'kcal', value: 0, unit: 'kcal' }] };
+        expect(parseDetails({ id: 'r1', difficulty: 'medium', categories: ['Soups', 5, ''], nutrition })).toMatchObject(
+            { difficulty: 'medium', categories: ['Soups'], nutrition },
+        );
+        const none = { difficulty: null, categories: [], nutrition: null };
+        for (const odd of [
+            {},
+            { difficulty: 'constructor', categories: 'x', nutrition: 'x' },
+            { nutrition: { values: [null, {}, { type: 'fat', value: 'x' }] } },
+        ]) {
+            expect(parseDetails({ id: 'r1', ...odd }), JSON.stringify(odd)).toMatchObject(none);
+        }
+    });
 });
 
 describe('format', () => {

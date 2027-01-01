@@ -56,6 +56,18 @@ const TOKEN_HOSTS = '.vorwerk-digital.com';
 const RMI_RELS = ['rmi:devices', 'rmi:register-token', 'rmi:unregister'] as const;
 type RmiRel = (typeof RMI_RELS)[number];
 
+/** What a recipe search looks for. */
+export interface SearchFilter {
+    /** search text */
+    query?: string;
+    /** ingredients the recipes contain, all of them, by the names Cookidoo uses */
+    ingredients?: string[];
+    /** longest total time; Cookidoo knows only the steps 15, 30 and 45 and ignores any other value */
+    maxMinutes?: number;
+    /** only recipes in the language of the configured market */
+    ownLanguage?: boolean;
+}
+
 /** A recipe to add or remove. */
 export interface RecipeRef {
     /** recipe ID */
@@ -118,7 +130,7 @@ interface CallOptions {
     json?: unknown;
     accept?: string;
     headers?: Record<string, string>;
-    query?: Record<string, string>;
+    query?: Record<string, string> | [string, string][];
     signOff?: boolean;
 }
 
@@ -307,11 +319,21 @@ export class Api {
     /**
      * Searches the Cookidoo recipes.
      *
-     * @param query search text
+     * @param filter search text and filters
      * @param limit most hits
      */
-    public searchRecipes(query: string, limit: number): Promise<unknown> {
-        return this.rel('GET', 'search:home', {}, { query: { query, limit: String(limit) } });
+    public searchRecipes(filter: SearchFilter, limit: number): Promise<unknown> {
+        const query: [string, string][] = filter.query ? [['query', filter.query]] : [];
+        // One parameter for each: a list separated by commas is taken as the name of one ingredient.
+        query.push(...(filter.ingredients ?? []).map((name): [string, string] => ['ingredients', name]));
+        if (filter.maxMinutes) {
+            query.push(['totalTime', String(filter.maxMinutes * 60)]);
+        }
+        if (filter.ownLanguage) {
+            // Without the filter all languages are mixed. It knows `de`, not `de-DE`, but `zh-Hans`.
+            query.push(['languages', this.locale.language.replace(/-[A-Z]{2}$/, '')]);
+        }
+        return this.rel('GET', 'search:home', {}, { query: [...query, ['limit', String(limit)]] });
     }
 
     /**
@@ -320,9 +342,7 @@ export class Api {
      * @param limit most recipes
      */
     public suggestedRecipes(limit: number): Promise<unknown> {
-        // Without the filter all languages are mixed. It knows `de`, not `de-DE`, but `zh-Hans`.
-        const languages = this.locale.language.replace(/-[A-Z]{2}$/, '');
-        return this.rel('GET', 'search:home', {}, { query: { languages, limit: String(limit) } });
+        return this.searchRecipes({ ownLanguage: true }, limit);
     }
 
     // ---- own recipes

@@ -6,6 +6,8 @@ export interface LinkSocket {
     getObjectView(start: string, end: string, type: 'state'): Promise<Record<string, unknown>>;
     /** Reads one state. */
     getState(id: string): Promise<unknown>;
+    /** Writes a state as a command, without confirmation. */
+    setState(id: string, val: string): Promise<unknown>;
     /** Subscribes; calls the handler once with the current value, after another round trip. */
     subscribeState(id: string, cb: ioBroker.StateChangeHandler): Promise<void>;
     /** Drops one subscription. */

@@ -1,4 +1,4 @@
-import type { Api, RecipeRef } from './api';
+import type { Api, RecipeRef, SearchFilter } from './api';
 import { parseDay } from './days';
 import { LOCALES } from './locales';
 import {
@@ -110,6 +110,48 @@ export function findItem(items: ShoppingItem[], value: string, target: 'check' |
 function text(value: unknown, max: number): string | undefined {
     const t = typeof value === 'string' ? value.trim() : '';
     return t.length >= 1 && t.length <= max ? t : undefined;
+}
+
+/** Steps of the time filter on the Cookidoo page; the search ignores any other value without an error. */
+const MAX_MINUTES: readonly unknown[] = [15, 30, 45];
+const MAX_INGREDIENTS = 10;
+
+/**
+ * What a search looks for, or what is invalid. An unusable filter is refused, as leaving it out would find too much.
+ *
+ * @param message untrusted message
+ */
+function searchFilter(message: Record<string, unknown>): SearchFilter | string {
+    const { ingredients, maxMinutes, ownLanguage } = message;
+    const filter: SearchFilter = {};
+    if (ingredients !== undefined) {
+        const names = Array.isArray(ingredients) ? ingredients.map(name => text(name, 100)) : [];
+        const usable = names.filter(name => name !== undefined);
+        if (!usable.length || usable.length < names.length || names.length > MAX_INGREDIENTS) {
+            return `ingredients (list of 1–${MAX_INGREDIENTS} names)`;
+        }
+        filter.ingredients = usable;
+    }
+    if (maxMinutes !== undefined) {
+        if (!MAX_MINUTES.includes(maxMinutes)) {
+            return `maxMinutes (${MAX_MINUTES.join(', ')})`;
+        }
+        filter.maxMinutes = maxMinutes as number;
+    }
+    if (ownLanguage !== undefined) {
+        if (typeof ownLanguage !== 'boolean') {
+            return 'ownLanguage (true or false)';
+        }
+        filter.ownLanguage = ownLanguage;
+    }
+    if (message.query !== undefined || !(filter.ingredients || filter.maxMinutes)) {
+        const query = text(message.query, 100);
+        if (!query) {
+            return 'query (1–100 characters)';
+        }
+        filter.query = query;
+    }
+    return filter;
 }
 
 /** What running a command needs. */
@@ -393,11 +435,11 @@ const DEFINITIONS = {
         area: undefined,
         state: 'search.query',
         field: 'query',
-        parse: message => {
-            const query = text(message.query, 100);
-            return query ? { query } : 'query (1–100 characters)';
-        },
-        run: async ({ query }, { api }) => ({ recipes: parseSearch(await api.searchRecipes(query, MAX_HITS)) }),
+        orJson: true,
+        parse: searchFilter,
+        run: async ({ query, ingredients, maxMinutes, ownLanguage }, { api }) => ({
+            recipes: parseSearch(await api.searchRecipes({ query, ingredients, maxMinutes, ownLanguage }, MAX_HITS)),
+        }),
     }),
     'search.suggestions': define({
         area: undefined,

@@ -10,10 +10,11 @@ import { Button, Kitchen, Notice, scroller, useCommands, useKitchen } from './Ki
 import { runCommand } from './lib/command';
 import { type Collection, parseCollections, parseHits, parseRecipes, type Recipe } from './lib/data';
 import { useMissing, useStates } from './lib/hooks';
+import { type Target, targetOf } from './lib/transfer';
 import { RecipeDialog } from './RecipeDialog';
 import { RecipeTile, tileGrid } from './RecipeTile';
 import { SAMPLE_RECIPES } from './sample';
-import { colorsOf, createInfo, instanceOf, checkbox, isOn } from './widgetInfo';
+import { colorsOf, createInfo, instanceOf, checkbox, isOn, targetFields } from './widgetInfo';
 
 /** A tab of the recipe widget. */
 export type Tab = 'search' | 'own' | 'collections';
@@ -25,6 +26,10 @@ const SUGGESTIONS = 6;
 const MIN_TYPED = 3;
 /** Pause in typing that starts the search. */
 const TYPING_PAUSE_MS = 400;
+/** The steps of Cookidoo's time filter in minutes; it knows no others. */
+const MAX_MINUTES = [15, 30, 45];
+/** The adapter takes at most this many ingredients. */
+const MAX_INGREDIENTS = 10;
 
 /** Props of a tab. */
 interface TabProps {
@@ -50,11 +55,29 @@ function SearchTab(props: TabProps): React.JSX.Element {
     const { socket, instance, canAct, editMode } = useKitchen();
     const { busy, error, run } = useCommands();
     const [query, setQuery] = useState('');
+    const [filtering, setFiltering] = useState(false);
+    const [typed, setTyped] = useState('');
+    // Cookidoo finds whole names only, so what is typed counts from Enter on.
+    const [ingredients, setIngredients] = useState<string[]>([]);
+    const [maxMinutes, setMaxMinutes] = useState(0);
+    const [ownLanguage, setOwnLanguage] = useState(false);
     const [hits, setHits] = useState<Recipe[] | null>(null);
     const [suggestions, setSuggestions] = useState<Recipe[]>([]);
     const latest = useRef(0);
     const searched = useRef('');
     const text = query.trim();
+    // The message of the search as text, to compare it; empty when nothing is searched.
+    const wantedWith = (names: string[]): string =>
+        text || names.length || maxMinutes
+            ? JSON.stringify({
+                  ...(text ? { query: text } : {}),
+                  ...(names.length ? { ingredients: names } : {}),
+                  ...(maxMinutes ? { maxMinutes } : {}),
+                  ...(ownLanguage ? { ownLanguage } : {}),
+              })
+            : '';
+    const wanted = wantedWith(ingredients);
+    const tooShort = !!text && text.length < MIN_TYPED;
 
     useEffect(() => {
         if (!canAct) {
@@ -73,10 +96,10 @@ function SearchTab(props: TabProps): React.JSX.Element {
     }, [socket, instance, canAct]);
 
     const search = useCallback(
-        async (wanted: string): Promise<void> => {
-            searched.current = wanted;
+        async (message: string): Promise<void> => {
+            searched.current = message;
             const turn = ++latest.current;
-            const answer = await run('search.recipes', { query: wanted });
+            const answer = await run('search.recipes', JSON.parse(message) as object);
             // An older answer never replaces a newer one.
             if (answer.ok && turn === latest.current) {
                 setHits(parseHits(answer.data.recipes));
@@ -86,56 +109,115 @@ function SearchTab(props: TabProps): React.JSX.Element {
     );
 
     useEffect(() => {
-        if (!text) {
+        if (!wanted) {
             latest.current++;
             searched.current = '';
             setHits(null);
-        } else if (canAct && text.length >= MIN_TYPED && text !== searched.current) {
+        } else if (canAct && !tooShort && wanted !== searched.current) {
             const timer = setTimeout(() => {
                 // Enter was faster.
-                if (text !== searched.current) {
-                    void search(text);
+                if (wanted !== searched.current) {
+                    void search(wanted);
                 }
             }, TYPING_PAUSE_MS);
             return () => clearTimeout(timer);
         }
         return undefined;
-    }, [text, canAct, search]);
+    }, [wanted, tooShort, canAct, search]);
 
     const suggested = hits ? [] : editMode ? SAMPLE_RECIPES : suggestions;
     return (
         <>
             <form
-                style={{ display: 'flex', alignItems: 'center', gap: 8 }}
+                style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
                 onSubmit={event => {
                     event.preventDefault();
-                    if (text && canAct) {
-                        void search(text);
+                    const names = typed
+                        .split(',')
+                        .map(name => name.trim())
+                        .filter(Boolean)
+                        .slice(0, MAX_INGREDIENTS);
+                    const message = wantedWith(names);
+                    setIngredients(names);
+                    if (message && canAct) {
+                        void search(message);
                     }
                 }}
             >
-                <Field
-                    type="search"
-                    enterKeyHint="search"
-                    value={query}
-                    maxLength={100}
-                    label={t('searchFor')}
-                    disabled={!canAct}
-                    onChange={event => setQuery(event.target.value)}
-                />
-                <Button
-                    primary
-                    icon="search"
-                    type="submit"
-                    disabled={!canAct || !text}
-                >
-                    {t('search')}
-                </Button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Field
+                        type="search"
+                        enterKeyHint="search"
+                        value={query}
+                        maxLength={100}
+                        label={t('searchFor')}
+                        disabled={!canAct}
+                        onChange={event => setQuery(event.target.value)}
+                    />
+                    <Button
+                        primary
+                        icon="search"
+                        type="submit"
+                        disabled={!canAct || !(wanted || typed.trim())}
+                    >
+                        {t('search')}
+                    </Button>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    <Button
+                        primary={!!(ingredients.length || maxMinutes || ownLanguage)}
+                        aria-expanded={filtering}
+                        disabled={!canAct}
+                        onClick={() => setFiltering(!filtering)}
+                    >
+                        {t('filters')}
+                    </Button>
+                    {filtering ? (
+                        <>
+                            {MAX_MINUTES.map(minutes => (
+                                <Button
+                                    key={minutes}
+                                    primary={maxMinutes === minutes}
+                                    aria-pressed={maxMinutes === minutes}
+                                    disabled={!canAct}
+                                    onClick={() => setMaxMinutes(maxMinutes === minutes ? 0 : minutes)}
+                                >
+                                    {`≤ ${minutes} min`}
+                                </Button>
+                            ))}
+                            <Button
+                                primary={ownLanguage}
+                                aria-pressed={ownLanguage}
+                                disabled={!canAct}
+                                onClick={() => setOwnLanguage(!ownLanguage)}
+                            >
+                                {t('ownLanguage')}
+                            </Button>
+                            <div style={{ display: 'flex', flexBasis: '100%' }}>
+                                <Field
+                                    type="search"
+                                    enterKeyHint="search"
+                                    value={typed}
+                                    maxLength={300}
+                                    label={t('withIngredients')}
+                                    disabled={!canAct}
+                                    onChange={event => {
+                                        setTyped(event.target.value);
+                                        if (!event.target.value.trim()) {
+                                            setIngredients([]);
+                                        }
+                                    }}
+                                />
+                            </div>
+                        </>
+                    ) : null}
+                </div>
             </form>
             {error ? <Notice error>{error}</Notice> : null}
             {busy && !hits && !suggested.length ? <Notice>{t('loading')}</Notice> : null}
             <div style={scroller}>
                 {hits?.length === 0 && !busy ? <Notice>{t('noHits')}</Notice> : null}
+                {hits?.length === 0 && !busy && ingredients.length ? <Notice>{t('ingredientNames')}</Notice> : null}
                 {suggested.length ? <h3 style={{ margin: '4px 0 8px', fontSize: 17 }}>{t('suggestions')}</h3> : null}
                 <Tiles
                     recipes={hits ?? suggested}
@@ -280,12 +362,14 @@ const CONTENT = { search: SearchTab, own: OwnTab, collections: CollectionsTab };
  * @param props.tabs The tabs that are switched on
  * @param props.hideAddToList Do not offer the shopping list in the recipe dialog
  * @param props.hideLink Do not offer the link to Cookidoo in the recipe dialog
+ * @param props.target State that takes chosen ingredients in the recipe dialog
  * @returns The widget content
  */
 export function Recipes(props: {
     tabs: readonly Tab[];
     hideAddToList?: boolean;
     hideLink?: boolean;
+    target?: Target;
 }): React.JSX.Element {
     const { editMode } = useKitchen();
     const [tab, setTab] = useState<Tab>('search');
@@ -321,6 +405,7 @@ export function Recipes(props: {
                     recipe={open}
                     hideAddToList={props.hideAddToList}
                     hideLink={props.hideLink}
+                    target={props.target}
                     onClose={() => setOpen(null)}
                 />
             ) : null}
@@ -340,6 +425,7 @@ export default class CookidooRecipes extends Base {
             checkbox('tabCollections', true),
             checkbox('hideAddToList', false),
             checkbox('hideLink', false),
+            ...targetFields,
         ]);
     }
 
@@ -369,6 +455,7 @@ export default class CookidooRecipes extends Base {
                     tabs={TABS.filter(tab => isOn(data[`tab${tab[0].toUpperCase()}${tab.slice(1)}`], true))}
                     hideAddToList={isOn(data.hideAddToList, false)}
                     hideLink={isOn(data.hideLink, false)}
+                    target={targetOf(data.targetState, data.targetFormat)}
                 />
             </Kitchen>
         );

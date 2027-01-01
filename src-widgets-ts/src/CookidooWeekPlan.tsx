@@ -8,10 +8,11 @@ import { Kitchen, Notice, scroller, useKitchen } from './Kitchen';
 import { isRecord, parseWeek, type Recipe } from './lib/data';
 import { addDays, dayLabel, localDay, monday } from './lib/format';
 import { useMissing, useNow, useStates } from './lib/hooks';
+import { type Target, targetOf } from './lib/transfer';
 import { RecipeDialog } from './RecipeDialog';
 import { RecipeTile } from './RecipeTile';
 import { sampleWeek } from './sample';
-import { colorsOf, createInfo, instanceOf, checkbox, isOn } from './widgetInfo';
+import { colorsOf, createInfo, instanceOf, checkbox, isOn, targetFields } from './widgetInfo';
 
 /** Narrower than this, the days stand below each other. */
 const NARROW_PX = 480;
@@ -35,9 +36,15 @@ export function columnsFor(width: number): number {
  * @param props.hidePast Leave out the days before today
  * @param props.hideAddToList Do not offer the shopping list in the recipe dialog
  * @param props.hideLink Do not offer the link to Cookidoo in the recipe dialog
+ * @param props.target State that takes chosen ingredients in the recipe dialog
  * @returns The plan
  */
-export function WeekPlan(props: { hidePast: boolean; hideAddToList?: boolean; hideLink?: boolean }): React.JSX.Element {
+export function WeekPlan(props: {
+    hidePast: boolean;
+    hideAddToList?: boolean;
+    hideLink?: boolean;
+    target?: Target;
+}): React.JSX.Element {
     const { socket, instance, language, look, editMode, epoch } = useKitchen();
     const id = `${instance}.calendar.week`;
     const state = useStates(socket, [id])[id];
@@ -140,6 +147,7 @@ export function WeekPlan(props: { hidePast: boolean; hideAddToList?: boolean; hi
                     date={open.date}
                     hideAddToList={props.hideAddToList}
                     hideLink={props.hideLink}
+                    target={props.target}
                     onClose={() => setOpen(null)}
                 />
             ) : null}
@@ -157,6 +165,7 @@ export default class CookidooWeekPlan extends Base {
             checkbox('hidePast', false),
             checkbox('hideAddToList', false),
             checkbox('hideLink', false),
+            ...targetFields,
         ]);
     }
 
@@ -186,6 +195,7 @@ export default class CookidooWeekPlan extends Base {
                     hidePast={isOn(data.hidePast, false)}
                     hideAddToList={isOn(data.hideAddToList, false)}
                     hideLink={isOn(data.hideLink, false)}
+                    target={targetOf(data.targetState, data.targetFormat)}
                 />
             </Kitchen>
         );

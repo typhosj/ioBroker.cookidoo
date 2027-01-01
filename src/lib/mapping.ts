@@ -725,6 +725,25 @@ interface IngredientGroup {
     items: IngredientLine[];
 }
 
+const DIFFICULTIES = ['easy', 'medium', 'advanced'] as const;
+
+/** Nutrition values of a recipe. */
+interface Nutrition {
+    /** Amount the values are for */
+    quantity: number | null;
+    /** What `quantity` counts, e.g. "portion" or "g" */
+    unit: string | null;
+    /** The values in Cookidoo's order */
+    values: {
+        /** Cookidoo's name, e.g. kcal, protein, carb2, fat */
+        type: string;
+        /** Amount */
+        value: number;
+        /** Unit of the amount */
+        unit: string | null;
+    }[];
+}
+
 /** A recipe with its ingredients. */
 export interface RecipeDetails {
     /** Recipe ID */
@@ -741,6 +760,12 @@ export interface RecipeDetails {
     servings: number | null;
     /** What `servings` counts, in the language of the account; null for an own recipe */
     servingsUnit: string | null;
+    /** Null when unknown and for an own recipe */
+    difficulty: (typeof DIFFICULTIES)[number] | null;
+    /** Titles of the categories, in the language of the recipe */
+    categories: string[];
+    /** Null when Cookidoo sent none that can be read */
+    nutrition: Nutrition | null;
     /** Null when Cookidoo sent none that can be read */
     ingredients: IngredientGroup[] | null;
 }
@@ -787,6 +812,27 @@ function ingredientGroups(raw: unknown): IngredientGroup[] | null {
     return groups.length ? groups : null;
 }
 
+const records = (value: unknown): Record<string, unknown>[] => cap(Array.isArray(value) ? value : []).filter(isRecord);
+
+/**
+ * The first nutrition table with values; null when there is none.
+ *
+ * @param raw untrusted `nutritionGroups`
+ */
+function nutritionOf(raw: unknown): Nutrition | null {
+    for (const table of records(raw).flatMap(group => records(group.recipeNutritions))) {
+        const values = records(table.nutritions).flatMap(entry => {
+            const type = str(entry.type, 50);
+            const value = num(entry.number);
+            return type && value !== null ? [{ type, value, unit: str(entry.unittype, 50) }] : [];
+        });
+        if (values.length) {
+            return { quantity: num(table.quantity), unit: str(table.unitNotation, 50), values };
+        }
+    }
+    return null;
+}
+
 /**
  * Details of a Cookidoo recipe.
  *
@@ -812,6 +858,11 @@ export function parseRecipeDetails(raw: unknown): RecipeDetails {
         activeTime: time('activeTime'),
         servings: servingsOf(root),
         servingsUnit: isRecord(root.servingSize) ? str(root.servingSize.unitNotation, 50) : null,
+        difficulty: DIFFICULTIES.find(level => level === root.difficulty) ?? null,
+        categories: records(root.categories)
+            .map(category => str(category.title, 100))
+            .filter(title => title !== null),
+        nutrition: nutritionOf(root.nutritionGroups),
         ingredients: ingredientGroups(root.recipeIngredientGroups),
     };
 }
@@ -854,6 +905,9 @@ export function parseOwnDetails(raw: unknown): RecipeDetails {
         activeTime: seconds(content.prepTime),
         servings: servings ? num(servings.value) || null : null,
         servingsUnit: null,
+        difficulty: null,
+        categories: [],
+        nutrition: null,
         ingredients: items.length ? [{ title: '', items }] : null,
     };
 }

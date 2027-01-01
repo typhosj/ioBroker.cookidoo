@@ -29,6 +29,38 @@
         },
         "unitNotation": "Portionen"
     },
+    "difficulty": "easy",
+    "categories": [
+        {
+            "id": "VrkNavCategory-RPF-001",
+            "title": "Vorspeisen und Salate",
+            "subtitle": "",
+            "defaultTitle": "Starters and salads"
+        }
+    ],
+    "nutritionGroups": [
+        {
+            "name": "",
+            "recipeNutritions": [
+                {
+                    "quantity": 1,
+                    "nutritions": [
+                        {
+                            "type": "protein",
+                            "number": 15.85,
+                            "unittype": "g"
+                        },
+                        {
+                            "type": "kcal",
+                            "number": 235,
+                            "unittype": "kcal"
+                        }
+                    ],
+                    "unitNotation": "Portion"
+                }
+            ]
+        }
+    ],
     "recipeIngredientGroups": [
         {
             "title": "",

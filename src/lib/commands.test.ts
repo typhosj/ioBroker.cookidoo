@@ -208,6 +208,30 @@ describe('commands', () => {
         }
     });
 
+    it('takes search filters with and without a text and refuses unusable ones', () => {
+        const search = (message: object): unknown => parseCommand('search.recipes', message, TODAY);
+        const filters = { ingredients: [' Porree ', 'x'.repeat(100)], maxMinutes: 30, ownLanguage: true };
+        expect(search({ query: 'Suppe', ...filters, other: 1 })).to.deep.equal({
+            command: { name: 'search.recipes', query: 'Suppe', ...filters, ingredients: ['Porree', 'x'.repeat(100)] },
+        });
+        expect(search({ maxMinutes: 15 })).to.deep.equal({ command: { name: 'search.recipes', maxMinutes: 15 } });
+        expect(search({ ingredients: Array(10).fill('a') })).to.have.property('command');
+        for (const ingredients of [[], 'a', null, [''], ['a', 5], ['x'.repeat(101)], Array(11).fill('a')]) {
+            expect(search({ query: 'x', ingredients }), JSON.stringify(ingredients)).to.have.property('error');
+        }
+        for (const maxMinutes of [0, 14, 20, 46, '30', null]) {
+            expect(search({ query: 'x', maxMinutes }), String(maxMinutes)).to.deep.equal({
+                error: 'invalid maxMinutes (15, 30, 45)',
+            });
+        }
+        expect(search({ query: 'x', ownLanguage: 'true' })).to.have.property('error');
+        // The language alone is no search.
+        expect(search({ ownLanguage: true })).to.have.property('error');
+        expect(search({ query: '', maxMinutes: 15 })).to.have.property('error');
+        expect(messageFromState('search.recipes', '{"maxMinutes":15}')).to.deep.equal({ message: { maxMinutes: 15 } });
+        expect(messageFromState('search.recipes', 'Suppe')).to.deep.equal({ message: { query: 'Suppe' } });
+    });
+
     it('takes one recipe for the details', () => {
         expect(parseCommand('recipes.details', { recipe: ' r1 ' }, TODAY)).to.deep.equal({
             command: { name: 'recipes.details', recipe: { id: 'r1', custom: false } },

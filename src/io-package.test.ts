@@ -18,6 +18,7 @@ describe('io-package.json', () => {
             'pollMinutes',
             'recipes',
             'shoppingList',
+            'staples',
             'weeksAhead',
         ]);
         assert.equal(native.password, '');

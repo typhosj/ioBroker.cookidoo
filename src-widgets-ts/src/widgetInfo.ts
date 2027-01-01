@@ -2,6 +2,7 @@ import type { RxWidgetInfo, RxWidgetInfoAttributesField } from '@iobroker/types-
 
 import { I18N_PREFIX } from './i18n';
 import type { Colors } from './Kitchen';
+import { FORMATS } from './lib/transfer';
 
 const label = (key: string): string => `${I18N_PREFIX}${key}`;
 const SET_COLOR = '#4c8c5c';
@@ -74,6 +75,26 @@ export const colorsOf = (data: Record<string, unknown>): Colors => ({
     fieldLabel: data.colorFieldLabel,
     fieldActive: data.colorFieldActive,
 });
+
+/** The state that takes chosen ingredients, empty: none, and how they are written. */
+export const targetFields: RxWidgetInfoAttributesField[] = [
+    {
+        name: 'targetState',
+        label: label('targetState'),
+        tooltip: label('targetState_help'),
+        type: 'id',
+        noInit: true,
+        noSubscribe: true,
+    },
+    {
+        name: 'targetFormat',
+        label: label('targetFormat'),
+        tooltip: label('targetFormat_help'),
+        type: 'select',
+        options: FORMATS.map(value => ({ value, label: label(`format_${value}`) })),
+        default: FORMATS[0],
+    },
+];
 
 /** The appliance of the cooking widget. */
 export const applianceField: RxWidgetInfoAttributesField = {

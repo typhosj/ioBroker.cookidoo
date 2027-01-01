@@ -1,3 +1,4 @@
+import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Recipes, type Tab } from './CookidooRecipes';
@@ -5,6 +6,7 @@ import { hueOf } from './RecipePicture';
 import { type FakeSocket, fakeSocket } from './test/fakeSocket';
 import { button, mount, settle, type } from './test/mount';
 
+const TARGET = '0_userdata.0.list';
 const ALL: Tab[] = ['search', 'own', 'collections'];
 const hit = (id: string, title: string, image: string | null = null): object => ({ id, title, image });
 const OWN = JSON.stringify([
@@ -146,6 +148,39 @@ describe('Recipes', () => {
         await settle(() => answers[1]({ ok: true, recipes: [hit('r2', 'New')] }));
         await settle(() => answers[0]({ ok: true, recipes: [hit('r1', 'Old')] }));
         expect(titles(container)).toEqual(['New']);
+    });
+
+    it('searches with filters, also without a text, and takes ingredients on Enter', async () => {
+        vi.useFakeTimers();
+        const socket = fakeSocket();
+        socket.answer = () => ({ ok: true, recipes: [] });
+        const container = await mount(socket, <Recipes tabs={['search']} />);
+        const wait = (): Promise<void> => settle(() => vi.advanceTimersByTime(1000));
+        const sent = (): unknown[] =>
+            socket.sent.filter(entry => entry.command === 'search.recipes').map(entry => entry.data);
+        await settle(() => button('filters').click());
+        await settle(() => button('ownLanguage').click());
+        await wait();
+        // The language alone is no search.
+        expect(sent()).toEqual([]);
+        await settle(() => button('≤ 30 min').click());
+        await wait();
+        expect(sent()).toEqual([{ maxMinutes: 30, ownLanguage: true }]);
+        expect(container.textContent).not.toContain('ingredientNames');
+        const ingredients = container.querySelectorAll('input')[1];
+        await type(ingredients, 'carrots, , leek ');
+        await wait();
+        expect(sent()).toHaveLength(1);
+        await submit(container);
+        await wait();
+        expect(sent().slice(1)).toEqual([{ ingredients: ['carrots', 'leek'], maxMinutes: 30, ownLanguage: true }]);
+        expect(container.textContent).toContain('ingredientNames');
+        await settle(() => button('≤ 30 min').click());
+        await type(ingredients, '');
+        await wait();
+        // Nothing is left to search for.
+        expect(sent()).toHaveLength(2);
+        expect(container.textContent).not.toContain('noHits');
     });
 
     it('filters own recipes and hides the tab bar with one tab', async () => {
@@ -306,6 +341,113 @@ describe('RecipeDialog', () => {
         await settle(() => container.querySelector<HTMLElement>('button')?.click());
         expect(() => button('addToList')).toThrow('0 buttons');
         expect(button('plan').disabled).toBe(false);
+    });
+
+    it('shows difficulty, category and nutrition', async () => {
+        const socket = fakeSocket({ 'recipes.json': OWN });
+        const values = [
+            { type: 'fat', value: 14.98, unit: 'g' },
+            { type: 'kJ', value: 980, unit: 'kJ' },
+            { type: 'kcal', value: 235, unit: 'kcal' },
+        ];
+        const nutrition = { quantity: 1, unit: 'portion', values };
+        socket.answer = () => ({
+            ok: true,
+            recipe: { ...details.recipe, difficulty: 'easy', categories: ['Cakes'], nutrition },
+        });
+        const text = (await openFirst(socket)).textContent;
+        expect(text).toContain('vis_2_widgets_cookidoo_difficulty_easy · Cakes');
+        expect(text).toContain('nutritionPer:1 portion 235 kcal · vis_2_widgets_cookidoo_fat 14.98 g');
+        expect(text).not.toContain('980');
+    });
+
+    const choose = async (socket: FakeSocket, id = TARGET): Promise<HTMLElement> => {
+        const container = await mount(
+            socket,
+            <Recipes
+                tabs={['own']}
+                target={{ id, format: 'nameAmount' }}
+            />,
+        );
+        await settle(() => container.querySelector<HTMLElement>('button')?.click());
+        await settle(() => button('transfer').click());
+        return document.querySelector<HTMLElement>('[role="dialog"]')!;
+    };
+    const boxes = (): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>('[type="checkbox"]')];
+    const wait = (ms: number): Promise<void> =>
+        act(async () => {
+            await vi.advanceTimersByTimeAsync(ms);
+        });
+
+    it('writes the chosen ingredients to the target, without optional ones at first', async () => {
+        vi.useFakeTimers();
+        const socket = fakeSocket({ 'recipes.json': OWN });
+        socket.emit(TARGET, '');
+        socket.answer = () => details;
+        const dialog = await choose(socket);
+        expect(boxes().map(box => box.checked)).toEqual([true, false]);
+        await settle(() => boxes()[1].click());
+        await settle(() => button('vis_2_widgets_cookidoo_transferChosen:2').click());
+        await wait(2000);
+        expect(socket.written).toEqual([
+            [TARGET, 'Apples, 2–3'],
+            [TARGET, 'Nuts'],
+        ]);
+        expect(dialog.textContent).toContain('transferDone:2');
+        expect(boxes()).toHaveLength(0);
+    });
+
+    it('says when the target does not confirm, is missing or refuses', async () => {
+        vi.useFakeTimers();
+        vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const socket = fakeSocket({ 'recipes.json': OWN });
+        socket.answer = () => details;
+        const dialog = await choose(socket);
+        const send = async (): Promise<void> => {
+            await settle(() => button('vis_2_widgets_cookidoo_transferChosen:1').click());
+            await wait(10_000);
+        };
+        await send();
+        expect(dialog.querySelector('[role="alert"]')?.textContent).toContain(`transferMissing:${TARGET}`);
+        socket.emit(TARGET, '');
+        const { setState } = socket;
+        socket.setState = () => Promise.reject(new Error('permissionError'));
+        await send();
+        expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('transferFailed:Apples');
+        // The choice stays, to try it again.
+        expect(boxes().map(box => box.checked)).toEqual([true, false]);
+        socket.setState = setState;
+        socket.confirms = () => false;
+        await send();
+        expect(dialog.querySelector('[role="alert"]')).toBeNull();
+        expect(dialog.textContent).toContain('transferSent:1');
+        vi.restoreAllMocks();
+    });
+
+    it('sets apart what is usually at home, not chosen but offered', async () => {
+        const socket = fakeSocket({ 'recipes.json': OWN }, { staples: 'salt, apples' });
+        socket.emit(TARGET, '');
+        socket.answer = () => details;
+        const dialog = await choose(socket);
+        const titles = (): (string | null)[] => [...dialog.querySelectorAll('h3')].map(title => title.textContent);
+        expect(titles()).toEqual(['vis_2_widgets_cookidoo_ingredients', 'vis_2_widgets_cookidoo_usuallyAtHome']);
+        expect([...dialog.querySelectorAll('li')].map(entry => entry.textContent?.slice(0, 4))).toEqual([
+            'Nuts',
+            '2–3 ',
+        ]);
+        expect(boxes().map(box => box.checked)).toEqual([false, false]);
+        await settle(() => boxes()[1].click());
+        expect(button('vis_2_widgets_cookidoo_transferChosen:1').disabled).toBe(false);
+        // The list itself stays as in the recipe.
+        await settle(() => button('transfer').click());
+        expect(titles()).toEqual(['vis_2_widgets_cookidoo_ingredients']);
+    });
+
+    it('does not offer to choose without a target', async () => {
+        const socket = fakeSocket({ 'recipes.json': OWN });
+        socket.answer = () => details;
+        await openFirst(socket);
+        expect(() => button('transfer')).toThrow('0 buttons');
     });
 
     it('closes on Escape and gives the focus back', async () => {

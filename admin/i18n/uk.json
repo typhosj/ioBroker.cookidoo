@@ -18,6 +18,9 @@
     "Whole number from 1 to 60. The live cooking state arrives on its own.": "Ціле число від 1 до 60. Поточний стан приготування надходить незалежно.",
     "Following weeks in the week plan": "Наступні тижні у плані",
     "Whole number from 0 to 4, used only with the week plan. With 0, only the current week is read.": "Ціле число від 0 до 4, діє лише з планом на тиждень. При 0 зчитується лише поточний тиждень.",
+    "Widgets for vis-2": "Віджети для vis-2",
+    "Usually at home": "Зазвичай є вдома",
+    "Ingredients separated by commas, e.g. salt, pepper, sugar. When you transfer ingredients to a shopping list in the widgets, they are not selected at first. Only whole words count, in the language of your recipes.": "Інгредієнти через кому, наприклад сіль, перець, цукор. Під час передавання інгредієнтів до списку покупок у віджетах вони спочатку не вибрані. Враховуються лише цілі слова мовою ваших рецептів.",
     "Diagnostics": "Діагностика",
     "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; texts in the cooking messages, such as recipe names, remain. Look through the file before you post it.": "Для звітів про помилки: зберігає останні повідомлення про приготування, моделі приладів, рівень підписки та структуру списків. Дані для входу й адреси електронної пошти видаляються; тексти в повідомленнях про приготування, наприклад назви рецептів, залишаються. Перегляньте файл перед публікацією.",
     "Create diagnostics file": "Створити файл діагностики"

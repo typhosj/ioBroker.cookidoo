@@ -9,6 +9,10 @@ export interface FakeSocket extends LinkSocket {
     handlers: Map<string, Set<ioBroker.StateChangeHandler>>;
     /** Every sendTo call. */
     sent: Array<{ instance: string; command: string; data: unknown }>;
+    /** Every setState call as [ID, value]. */
+    written: Array<[string, string]>;
+    /** Whether the adapter behind a written state confirms the value; by default it does. */
+    confirms: (val: string) => boolean;
     /** Answers sendTo; by default `{ok: true}`. */
     answer: (command: string, data: unknown) => unknown;
     /** Sends a state change to the subscribers. */
@@ -48,6 +52,13 @@ export function fakeSocket(values: Record<string, ioBroker.StateValue> = {}, nat
     const socket: FakeSocket = {
         handlers,
         sent: [],
+        written: [],
+        confirms: () => true,
+        setState: (id, val) => {
+            socket.written.push([id, val]);
+            states.set(id, { ...stateOf(val), ack: socket.confirms(val) });
+            return Promise.resolve();
+        },
         answer: () => ({ ok: true }),
         registerConnectionHandler: handler => connection.add(handler),
         unregisterConnectionHandler: handler => connection.delete(handler),

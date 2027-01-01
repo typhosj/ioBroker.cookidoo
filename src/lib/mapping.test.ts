@@ -268,6 +268,16 @@ describe('mapping', () => {
             activeTime: 600,
             servings: 4,
             servingsUnit: 'Portionen',
+            difficulty: 'easy',
+            categories: ['Vorspeisen und Salate'],
+            nutrition: {
+                quantity: 1,
+                unit: 'Portion',
+                values: [
+                    { type: 'protein', value: 15.85, unit: 'g' },
+                    { type: 'kcal', value: 235, unit: 'kcal' },
+                ],
+            },
             ingredients: [
                 {
                     title: '',
@@ -298,12 +308,19 @@ describe('mapping', () => {
             activeTime: null,
             servings: null,
             servingsUnit: null,
+            difficulty: null,
+            categories: [],
+            nutrition: null,
             ingredients: null,
         };
         expect(parseRecipeDetails(bare)).to.deep.equal(empty);
         for (const odd of [
             { times: 'x', servingSize: 'x', recipeIngredientGroups: 'x' },
             { times: [null, { type: 'totalTime' }], servingSize: {}, recipeIngredientGroups: [] },
+            { difficulty: 'hard', categories: 'x', nutritionGroups: 'x' },
+            { difficulty: 5, categories: [null, {}, { title: 5 }], nutritionGroups: [null, { recipeNutritions: 'x' }] },
+            { nutritionGroups: [{ recipeNutritions: [null, { nutritions: 'x' }, { nutritions: [null, {}] }] }] },
+            { nutritionGroups: [{ recipeNutritions: [{ nutritions: [{ type: 'fat', number: 'x' }] }] }] },
             { recipeIngredientGroups: [null, {}, { recipeIngredients: 'x' }, { recipeIngredients: [null, {}] }] },
         ]) {
             expect(parseRecipeDetails({ ...bare, ...odd }), JSON.stringify(odd)).to.deep.equal(empty);
@@ -330,6 +347,19 @@ describe('mapping', () => {
         expect(details(lines.map(line => ({ recipeIngredients: [line] })))).to.have.length(MAX_ENTRIES);
     });
 
+    it('takes the first nutrition table that has values', () => {
+        const table = (value: number, quantity?: unknown): object => ({
+            quantity,
+            nutritions: [{ type: 'fat', number: value }],
+        });
+        const nutritionGroups = [{ recipeNutritions: [{ nutritions: [] }, table(0, 'x'), table(2, 1)] }];
+        expect(parseRecipeDetails({ id: 'r1', title: 'X', nutritionGroups }).nutrition).to.deep.equal({
+            quantity: null,
+            unit: null,
+            values: [{ type: 'fat', value: 0, unit: null }],
+        });
+    });
+
     it('reads the details of an own recipe in both forms', () => {
         const line = { quantity: null, quantityTo: null, unit: null, preparation: null, optional: false };
         const own = fixture('own-recipe-details.json') as { recipeContent: object };
@@ -341,6 +371,9 @@ describe('mapping', () => {
             activeTime: 600,
             servings: 6,
             servingsUnit: null,
+            difficulty: null,
+            categories: [],
+            nutrition: null,
             ingredients: [
                 {
                     title: '',

@@ -38,6 +38,7 @@ As far as known, Vorwerk sends a message when cooking starts, pauses or ends, wh
 | Live cooking state, Shopping list, Week plan, My recipes, Collections | What the adapter reads. Switching one off deletes its states, except those with custom settings of another adapter, e.g. history: they stay with their last values, and the log names them. |
 | Update interval (minutes) | 1 to 60, default 10. Applies to the lists; the live cooking state arrives on its own. |
 | Following weeks in the week plan | 0 to 4, default 1. With 0, only the current week is read. |
+| Usually at home | Ingredients separated by commas, e.g. `salt, pepper, sugar`. The widgets do not select them when you [transfer ingredients](#ingredients-to-any-shopping-list). |
 
 If Cookidoo rejects the email address or password, the adapter logs an error and stays idle until you change the settings or restart the instance, because repeated attempts could lock your account. It does the same after three logins in a row that Cookidoo answered in an unexpected way. If email and password are correct, Vorwerk may have changed the login.
 
@@ -116,7 +117,7 @@ Write the value with `ack: false`. On success the adapter confirms the value wit
 | `collections.remove` | One of your own collections |
 | `collections.addRecipe`, `.removeRecipe` | `{"collection": "<ID of your collection>", "recipe": "r907016"}`; Cookidoo recipes only |
 | `collections.addManaged`, `.removeManaged` | Vorwerk collection, e.g. `col500561` |
-| `search.query` | Search text, 1 to 100 characters, e.g. `Pumpkin soup`. The adapter writes `search.results` before it confirms the value. |
+| `search.query` | Search text, 1 to 100 characters, e.g. `Pumpkin soup`, or an object with [filters](#search-filters). The adapter writes `search.results` before it confirms the value. |
 
 - **Recipe:** the ID of a Cookidoo recipe (`r907016`), the ID of one of your own recipes (26 characters, from `recipes.json`), or the `https` address of the recipe page on Cookidoo.
 - **Collection:** the ID from `collections.custom` or `.managed`, or the `https` address of its page on Cookidoo.
@@ -145,7 +146,7 @@ The answer is `{ ok: true, id: '…' }` or `{ ok: false, error: 'not found' }`. 
 | `collections.rename` | `{collection, title}` |
 | `collections.remove`, `.addManaged`, `.removeManaged` | `{collection}` |
 | `collections.addRecipe`, `.removeRecipe` | `{collection, recipe}` |
-| `search.recipes` | `{query}` |
+| `search.recipes` | `{query, ingredients, maxMinutes, ownLanguage}`, see [search filters](#search-filters) |
 | `search.suggestions` | `{}` |
 | `recipes.details` | `{recipe}` |
 
@@ -158,6 +159,19 @@ sendTo('cookidoo.0', 'search.recipes', { query: 'Pumpkin soup' }, answer => {
     }
 });
 ```
+
+#### Search filters
+
+```js
+sendTo('cookidoo.0', 'search.recipes', { ingredients: ['Kartoffeln', 'Porree'], maxMinutes: 30, ownLanguage: true }, answer => log(JSON.stringify(answer)));
+```
+
+`search.query` takes the same object as JSON. At least one of `query`, `ingredients` and `maxMinutes` is needed.
+
+- `query`: search text
+- `ingredients`: list of 1 to 10 ingredients; a recipe must contain all of them. Cookidoo finds an ingredient only by the exact name it uses in its recipes, often the plural: on cookidoo.de `Porree` has hits, `Lauch` has none. Upper and lower case do not matter.
+- `maxMinutes`: longest total time, `15`, `30` or `45`. Cookidoo knows no other steps.
+- `ownLanguage`: `true` finds only recipes in the language from the settings. Without it, a search for ingredients can also find recipes in other languages.
 
 `search.suggestions` answers in the same form with up to 20 recipes that Cookidoo shows before anything is searched, in the language of the configured market.
 
@@ -172,9 +186,12 @@ It answers `{ ok: true, recipe: {...} }` with:
 - `id`, `title`, `image`, and `url`, the address of the recipe page
 - `totalTime` and `activeTime` in seconds
 - `servings` and `servingsUnit`, e.g. `6` and `"portions"`; `servingsUnit` is `null` for one of your own recipes
+- `difficulty`: `"easy"`, `"medium"` or `"advanced"`
+- `categories`: titles of the categories, e.g. `["Suppen"]`, or `[]`
+- `nutrition`: `{quantity, unit, values: [{type, value, unit}]}`. `quantity` and `unit` say what the values are for, e.g. `1` and `"Portion"`. `type` is Cookidoo's name: `kcal`, `kJ`, `protein`, `carb2` (carbohydrates), `fat`, `saturatedFat`, `dietaryFibre` or `sodium`.
 - `ingredients`: `[{title, items: [{name, quantity, quantityTo, unit, preparation, optional, alternative}]}]`, or `null` when there are none
 
-`quantityTo` is the upper end of a range such as 25–30 g. `alternative` is an ingredient that can be used instead, or `null`. For your own recipes, `name` holds the whole line including the amount. Everything unknown is `null`.
+`quantityTo` is the upper end of a range such as 25–30 g. `alternative` is an ingredient that can be used instead, or `null`. For your own recipes, `name` holds the whole line including the amount, and difficulty, categories and nutrition are missing. Everything unknown is `null`.
 
 ## Widgets for vis-2
 
@@ -193,12 +210,13 @@ colours are derived. The recipe dialog uses the colours and the font of the widg
 - **Week plan**: the current week from Monday, plus the weeks ahead that the instance is set to read. A tap on a
   recipe opens it.
 - **Recipes**: search, your own recipes, and your collections. The search starts while you type, from three characters
-  on; before that it shows six suggestions from Cookidoo. Each tab can be switched off.
+  on; before that it shows six suggestions from Cookidoo. "Filters" limits the total time, the language and the
+  ingredients; ingredients count once you press Enter or "Search", see [search filters](#search-filters). Each tab can be switched off.
   In the collections tab you can create a collection, and rename or delete one of your own.
 - **Cooking state**: recipe, step, remaining time, temperatures and message of a Thermomix TM7. An attribute hides
   the widget while nothing is cooking.
 
-A tap on a recipe opens a dialog with picture, times and ingredients. From there you can plan it for a day, put its
+A tap on a recipe opens a dialog with picture, times, difficulty, nutrition values and ingredients. From there you can plan it for a day, put its
 ingredients on the shopping list (an attribute hides this) or open its page in Cookidoo (an attribute
 hides the link, for example on a kiosk tablet). "Collections" shows your own collections with a tick where the
 recipe is in: a tap adds or removes it, and a new collection takes the recipe at once. To move a recipe, tick the new
@@ -209,7 +227,30 @@ When a widget says that an area is switched off, switch it on in the settings of
 
 The remaining time in the cooking state is counted with the clock of the device that shows it. When that clock is wrong, so is the time.
 
-### Pictures and internet access
+### Ingredients to any shopping list
+
+The recipe dialog can write chosen ingredients to a state, one after the other. In the widget "Recipes" or "Week plan",
+select it in the attribute "Target for ingredients". Any writable text state that takes new items will do:
+
+| Target | State | Format |
+| --- | --- | --- |
+| [bring](https://github.com/foxriver76/ioBroker.bring) | `bring.0.<list>.saveItemTranslated` | `Butter, 50 g` |
+| [kitchenowl](https://github.com/n1tr0-5urf3r/ioBroker.kitchenowl) | `kitchenowl.0.households.<id>.shoppingLists.<list>.addItemByName` | JSON |
+| [alexa-shoppinglist](https://github.com/MiRo1310/ioBroker.alexa-shoppinglist) | its state `add_position` | `50 g butter` |
+| Your own script | a state of yours below `0_userdata.0` | as you like |
+
+The dialog then has the button "Transfer ingredients": untick what you do not need, then confirm. Optional ingredients
+are not ticked at first. The attribute "Format of the ingredients" sets how each one is written: `Butter, 50 g`,
+`50 g butter`, `Butter`, or JSON such as `{"name":"Butter","description":"50 g"}`.
+
+- Salt, pepper and the like: enter them in the instance settings under "Usually at home". While you choose, they stand in a group of their own at the end, not ticked. Only whole words count: `sugar` finds "brown sugar", but not "sugarcane". This does not apply to "Add to shopping list", because Cookidoo always takes the whole recipe.
+- Several amounts of the same ingredient become one item, e.g. "Butter, 50 g + 20 g".
+- The amounts are those of the recipe; they are not converted to other servings.
+- The widget waits up to 5 seconds for the target to confirm an item (`ack`). Without it, the rest is still sent and the dialog says that it was not confirmed. That is normal for a state of your own. For an adapter, look into its log.
+- Bring: if an item is already on the list, its details are replaced with the new ones.
+- When vis-2 runs as a user who is not an administrator, the user needs the right to write states, and the right to read objects for "Usually at home".
+
+### Pictures and internet access### Pictures and internet access
 
 The browser loads the recipe pictures from Vorwerk's image server, which sees the IP address of your device. No
 other data goes there, and the widgets store no pictures.
@@ -228,7 +269,7 @@ Up to version 0.2.0 the widgets were a separate adapter, `vis-2-widgets-cookidoo
 
 ## Not supported
 
-The live cooking state of models other than the TM7, starting or controlling the appliance, creating or editing recipe content, and filters for the recipe search.
+The live cooking state of models other than the TM7, starting or controlling the appliance, creating or editing recipe content, and excluding ingredients in the recipe search.
 
 ## Diagnostics
 
@@ -248,6 +289,12 @@ Email addresses, passwords, tokens and long IDs are removed from the live messag
     Placeholder for the next version (at the beginning of the line):
     ### **WORK IN PROGRESS**
 -->
+
+### **WORK IN PROGRESS**
+
+- (typhosj) Recipe search: filters for ingredients, total time and language, in `search.query`, `search.recipes` and the recipe widget
+- (typhosj) `recipes.details` and the recipe dialog: difficulty, categories and nutrition values
+- (typhosj) Recipe and week plan widgets: write selected ingredients of a recipe to any state, e.g. of a shopping list adapter; new setting "Usually at home" for salt, pepper and the like
 
 ### 0.4.0 (2026-12-24)
 

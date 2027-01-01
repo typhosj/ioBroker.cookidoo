@@ -19,9 +19,14 @@ describe('widget info', () => {
     it.each(WIDGETS)('%o has an icon and texts for everything the editor shows', widget => {
         const info = widget.getWidgetInfo();
         expect(info.visPrev).toMatch(/^<svg [^>]*viewBox="0 0 24 24"[^>]*><path d="[Mm][^"]+"/);
-        const fields = info.visAttrs.flatMap(group => group.fields ?? []) as { label?: string; tooltip?: string }[];
+        const fields = info.visAttrs.flatMap(group => group.fields ?? []) as {
+            label?: string;
+            tooltip?: string;
+            options?: { label: string }[];
+        }[];
+        const options = fields.flatMap(field => field.options ?? []).map(option => option.label);
         const groups = info.visAttrs.map(group => group.label).filter(Boolean);
-        const keys = [info.visSetLabel, info.visWidgetLabel, info.visHelp, ...groups];
+        const keys = [info.visSetLabel, info.visWidgetLabel, info.visHelp, ...groups, ...options];
         for (const key of [...keys, ...fields.flatMap(field => [field.label, field.tooltip].filter(Boolean))]) {
             expect(english[key as string], String(key)).toBeTruthy();
         }

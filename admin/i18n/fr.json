@@ -18,6 +18,9 @@
     "Whole number from 1 to 60. The live cooking state arrives on its own.": "Nombre entier de 1 à 60. L'état de cuisson en direct arrive indépendamment.",
     "Following weeks in the week plan": "Semaines suivantes du planning",
     "Whole number from 0 to 4, used only with the week plan. With 0, only the current week is read.": "Nombre entier de 0 à 4, utilisé uniquement avec le planning de la semaine. Avec 0, seule la semaine en cours est lue.",
+    "Widgets for vis-2": "Widgets pour vis-2",
+    "Usually at home": "Généralement à la maison",
+    "Ingredients separated by commas, e.g. salt, pepper, sugar. When you transfer ingredients to a shopping list in the widgets, they are not selected at first. Only whole words count, in the language of your recipes.": "Ingrédients séparés par des virgules, par ex. sel, poivre, sucre. Lors du transfert d’ingrédients vers une liste de courses dans les widgets, ils ne sont pas sélectionnés au départ. Seuls les mots entiers comptent, dans la langue de vos recettes.",
     "Diagnostics": "Diagnostic",
     "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; texts in the cooking messages, such as recipe names, remain. Look through the file before you post it.": "Pour les rapports de bogues : enregistre les derniers messages de cuisson, les modèles d'appareils, le niveau d'abonnement et la structure des listes. Les données de connexion et les adresses e-mail sont supprimées ; les textes des messages de cuisson, comme les noms de recettes, sont conservés. Relisez le fichier avant de le publier.",
     "Create diagnostics file": "Créer un fichier de diagnostic"

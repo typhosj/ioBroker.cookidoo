@@ -18,6 +18,9 @@
     "Whole number from 1 to 60. The live cooking state arrives on its own.": "Whole number from 1 to 60. The live cooking state arrives on its own.",
     "Following weeks in the week plan": "Following weeks in the week plan",
     "Whole number from 0 to 4, used only with the week plan. With 0, only the current week is read.": "Whole number from 0 to 4, used only with the week plan. With 0, only the current week is read.",
+    "Widgets for vis-2": "Widgets for vis-2",
+    "Usually at home": "Usually at home",
+    "Ingredients separated by commas, e.g. salt, pepper, sugar. When you transfer ingredients to a shopping list in the widgets, they are not selected at first. Only whole words count, in the language of your recipes.": "Ingredients separated by commas, e.g. salt, pepper, sugar. When you transfer ingredients to a shopping list in the widgets, they are not selected at first. Only whole words count, in the language of your recipes.",
     "Diagnostics": "Diagnostics",
     "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; texts in the cooking messages, such as recipe names, remain. Look through the file before you post it.": "For bug reports: saves the last cooking messages, the appliance models, the subscription level and the structure of the lists. Login data and email addresses are removed; texts in the cooking messages, such as recipe names, remain. Look through the file before you post it.",
     "Create diagnostics file": "Create diagnostics file"
